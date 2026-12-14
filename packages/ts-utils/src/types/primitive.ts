@@ -7,14 +7,3 @@ export type Primitive =
   | symbol
   | null
   | undefined
-
-/** TS 内置数据类型 */
-export type Builtin =
-  | Primitive
-  | Date
-  | RegExp
-  | Error
-  | Map<any, any>
-  | Set<any>
-  | WeakMap<any, any>
-  | WeakSet<any>

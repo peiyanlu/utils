@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   collapseBlankLines,
+  concat,
   dedent,
-  joinWithLine,
-  joinWithSpace,
+  indent,
   newline,
   space,
-  splitByWhitespace,
   splitLines,
   splitNonEmptyLines,
+  splitWords,
   trimTemplate,
   upperFirst,
 } from '../../src/index.ts'
@@ -47,27 +47,13 @@ it('splitNonEmptyLines', () => {
   expect(splitNonEmptyLines('a\n\nb\r\nc\n')).toEqual([ 'a', 'b', 'c' ])
 })
 
-it('splitByWhitespace', () => {
-  expect(splitByWhitespace('alpha   beta\tgamma')).toEqual([ 'alpha', 'beta', 'gamma' ])
-  expect(splitByWhitespace('  alpha \r\nbeta\ngamma  ')).toEqual([ 'alpha', 'beta', 'gamma' ])
-  expect(splitByWhitespace('alpha\n\nbeta\tgamma\n\n')).toEqual([ 'alpha', 'beta', 'gamma' ])
+it('splitWords', () => {
+  expect(splitWords('alpha   beta\tgamma')).toEqual([ 'alpha', 'beta', 'gamma' ])
+  expect(splitWords('  alpha \r\nbeta\ngamma  ')).toEqual([ 'alpha', 'beta', 'gamma' ])
+  expect(splitWords('alpha\n\nbeta\tgamma\n\n')).toEqual([ 'alpha', 'beta', 'gamma' ])
   
-  expect(splitByWhitespace('')).toEqual([])
-  expect(splitByWhitespace('\n')).toEqual([])
-})
-
-it('joinWithSpace', () => {
-  expect(joinWithSpace([ 'alpha', 'beta' ])).toBe('alpha beta')
-  expect(joinWithSpace([ 'alpha', 'beta', '' ])).toBe('alpha beta ')
-  
-  expect(joinWithSpace([])).toBe('')
-})
-
-it('joinWithLine', () => {
-  expect(joinWithLine([ 'alpha', 'beta' ])).toBe('alpha\nbeta')
-  expect(joinWithLine([ 'alpha', 'beta', '' ])).toBe('alpha\nbeta\n')
-  
-  expect(joinWithLine([])).toBe('')
+  expect(splitWords('')).toEqual([])
+  expect(splitWords('\n')).toEqual([])
 })
 
 it('collapseBlankLines', () => {
@@ -143,4 +129,37 @@ describe('dedent', () => {
     
     expect(dedent(text, l => l.trimStart())).toBe('hello\n\n1\n2\n3\n\nworld!')
   })
+})
+
+describe('indent', () => {
+  it('should add one space to each line by default', () => {
+    expect(indent('hello\nworld')).toBe(' hello\n world')
+  })
+  
+  it('should add the requested number of spaces to each line', () => {
+    expect(indent('hello\nworld', 3)).toBe('   hello\n   world')
+  })
+  
+  it('should support zero and negative indentation widths', () => {
+    expect(indent('hello\nworld', 0)).toBe('hello\nworld')
+    expect(indent('hello\nworld', -2)).toBe('  hello\n  world')
+  })
+  
+  it('should preserve blank lines while indenting them', () => {
+    expect(indent('hello\n\nworld', 2)).toBe('  hello\n  \n  world')
+  })
+  
+  it('should apply a custom formatter to each line', () => {
+    expect(indent('hello\nworld', 2, line => line.toUpperCase())).toBe('HELLO\nWORLD')
+  })
+  
+  it('should normalize Windows line endings', () => {
+    expect(indent('hello\r\nworld', 1)).toBe(' hello\n world')
+  })
+})
+
+it('concat', () => {
+  expect(concat()).toBe('')
+  expect(concat('1')).toBe('1')
+  expect(concat('1', '2', '3')).toBe('123')
 })

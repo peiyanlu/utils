@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isArray,
+  isArrayBuffer,
   isAsyncFunction,
   isBigInt,
   isBlankString,
@@ -12,6 +13,7 @@ import {
   isEmptyObject,
   isEmptySet,
   isEmptyString,
+  isError,
   isFalse,
   isFinite,
   isFunction,
@@ -19,6 +21,7 @@ import {
   isInstanceOf,
   isInteger,
   isMap,
+  isNegative,
   isNewable,
   isNonNullable,
   isNotEmpty,
@@ -38,6 +41,10 @@ import {
   isSyncFunction,
   isTrue,
   isUndefined,
+  isValidDate,
+  isWeakMap,
+  isWeakRef,
+  isWeakSet,
   isZero,
 } from '../../src/index.ts'
 
@@ -126,25 +133,6 @@ describe('type', () => {
     expect(isBigInt(1)).toBe(false)
   })
   
-  it('isFinite', () => {
-    expect(isFinite(789)).toBe(true)
-    expect(isFinite(Infinity)).toBe(false)
-  })
-  
-  it('isInteger', () => {
-    expect(isInteger(789)).toBe(true)
-    expect(isInteger(-789)).toBe(true)
-    expect(isInteger(7.89)).toBe(false)
-    expect(isInteger(-7.89)).toBe(false)
-  })
-  
-  it('isPositive', () => {
-    expect(isPositive(789)).toBe(true)
-    expect(isPositive(-789)).toBe(false)
-    expect(isPositive(7.89)).toBe(true)
-    expect(isPositive(-7.89)).toBe(false)
-  })
-  
   it('isSymbol', () => {
     expect(isSymbol(Symbol(7))).toBe(true)
     expect(isSymbol(7)).toBe(false)
@@ -172,6 +160,7 @@ describe('type', () => {
   it('isDate', () => {
     expect(isDate(new Date())).toBe(true)
     expect(isDate('1997-04-20')).toBe(false)
+    expect(isDate(new Date('1997-04-20'))).toBe(true)
   })
   
   it('isRegExp', () => {
@@ -200,9 +189,39 @@ describe('type', () => {
     expect(isMap({})).toBe(false)
   })
   
+  it('isWeakMap', () => {
+    expect(isWeakMap(new WeakMap)).toBe(true)
+    expect(isWeakMap(new Map)).toBe(false)
+    expect(isWeakMap({})).toBe(false)
+  })
+  
   it('isSet', () => {
     expect(isSet(new Set)).toBe(true)
     expect(isSet([])).toBe(false)
+  })
+  
+  it('isWeakSet', () => {
+    expect(isWeakSet(new WeakSet)).toBe(true)
+    expect(isWeakSet(new Set)).toBe(false)
+    expect(isWeakSet([])).toBe(false)
+  })
+  
+  it('isWeakRef', () => {
+    expect(isWeakRef(new WeakRef({}))).toBe(true)
+    expect(isWeakRef(new Set)).toBe(false)
+    expect(isWeakRef([])).toBe(false)
+  })
+  
+  it('isError', () => {
+    expect(isError(new Error())).toBe(true)
+    expect(isError(undefined)).toBe(false)
+    expect(isError([])).toBe(false)
+  })
+  
+  it('isArrayBuffer', () => {
+    expect(isArrayBuffer(new ArrayBuffer())).toBe(true)
+    expect(isArrayBuffer(undefined)).toBe(false)
+    expect(isArrayBuffer(Buffer.from([]))).toBe(false)
   })
 })
 
@@ -312,5 +331,38 @@ describe('value', () => {
     expect(isFalse(false)).toBe(true)
     expect(isFalse('false')).toBe(false)
     expect(isFalse(0)).toBe(false)
+  })
+  
+  it('isValidDate', () => {
+    expect(isValidDate(new Date())).toBe(true)
+    expect(isValidDate(new Date('Invalid Date'))).toBe(false)
+  })
+  
+  it('isFinite', () => {
+    expect(isFinite(789)).toBe(true)
+    expect(isFinite(Infinity)).toBe(false)
+  })
+  
+  it('isInteger', () => {
+    expect(isInteger(789)).toBe(true)
+    expect(isInteger(-789)).toBe(true)
+    expect(isInteger(7.89)).toBe(false)
+    expect(isInteger(-7.89)).toBe(false)
+  })
+  
+  it('isPositive', () => {
+    expect(isPositive(789)).toBe(true)
+    expect(isPositive(-789)).toBe(false)
+    expect(isPositive(7.89)).toBe(true)
+    expect(isPositive(-7.89)).toBe(false)
+    expect(isPositive(0)).toBe(false)
+  })
+  
+  it('isNegative', () => {
+    expect(isNegative(789)).toBe(false)
+    expect(isNegative(-789)).toBe(true)
+    expect(isNegative(7.89)).toBe(false)
+    expect(isNegative(-7.89)).toBe(true)
+    expect(isNegative(0)).toBe(false)
   })
 })

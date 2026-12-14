@@ -16,9 +16,6 @@ export type Class<T> = new (...args: any[]) => T
 /** 类构造函数类型（支持抽象类） */
 export type AbstractClass<T> = abstract new (...args: any[]) => T
 
-/** @deprecated Use Awaitable instead. */
-export type MaybePromise<T> = T | Promise<T>
-
 /** 同步或异步值 */
 export type Awaitable<T> = T | Promise<T>
 
@@ -39,5 +36,5 @@ export type Asyncify<T> = {
     : T[K]
 }
 
-/** 将 T 或 T 数组表示为可接受的类型。 */
-export type Arrayable<T> = T | T[];
+/** 将 T 或 T 数组表示为可接受的类型 */
+export type Arrayable<T> = T | T[]

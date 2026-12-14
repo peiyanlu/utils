@@ -4,7 +4,10 @@ export const throwError: (err: string | Error) => never = (err: string | Error):
 }
 
 /** 断言 */
-export const assert: (value: unknown, message?: string | Error) => asserts value = (value: unknown, message?: string | Error): asserts value => {
+export const assert: (value: unknown, message?: string | Error) => asserts value = (
+  value: unknown,
+  message?: string | Error,
+): asserts value => {
   !value && throwError(message ?? 'Assertion failed')
 }
 

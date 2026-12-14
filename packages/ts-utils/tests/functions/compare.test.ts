@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { arrayEquals, equals, notEquals } from '../../src/index.ts'
+import { arrayEquals, equals, notEquals, oneOf } from '../../src/index.ts'
 
 
 it('equals ', () => {
@@ -43,4 +43,11 @@ it('arrayEquals ', () => {
       k => k.id,
     ),
   ).toBe(false)
+})
+
+it('oneOf', () => {
+  expect(oneOf(0, -0, +0)).toBe(true)
+  expect(oneOf('1', 1, -1)).toBe(false)
+  expect(oneOf(undefined, undefined, null)).toBe(true)
+  expect(oneOf(NaN, undefined, NaN)).toBe(true)
 })

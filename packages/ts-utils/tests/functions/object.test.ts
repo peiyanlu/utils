@@ -3,9 +3,17 @@ import {
   asInstanceOf,
   cloneInstance,
   deleteProperty,
+  filterByKey,
+  filterByValue,
   get,
+  getConstructorName,
   getProperty,
   getTag,
+  isNonNullable,
+  isNullable,
+  isNumber,
+  isString,
+  isSymbol,
   mapObject,
   omit,
   pathToKeys,
@@ -13,7 +21,6 @@ import {
   set,
   setProperty,
   toRawString,
-  toString,
   typedEntries,
   unlessObject,
   unset,
@@ -37,12 +44,6 @@ it('omit', () => {
 it('pick', () => {
   const result = pick({ a: 1, b: 2 }, [ 'b' ])
   expect(result).toEqual({ b: 2 })
-})
-
-it('toString', () => {
-  expect(toString([])).toBe('[object Array]')
-  expect(toString({})).toBe('[object Object]')
-  expect(toString(() => {})).toBe('[object Function]')
 })
 
 it('toRawString', () => {
@@ -273,4 +274,31 @@ it('whenObject', () => {
 it('unlessObject', () => {
   expect(unlessObject(false, { a: 1, b: 2 })).toEqual({ a: 1, b: 2 })
   expect(unlessObject(true, { a: 1, b: 2 })).toEqual({})
+})
+
+it('filterByValue', () => {
+  const obj = { a: 1, b: '2', c: undefined, d: null }
+  
+  expect(filterByValue(obj, v => isString(v))).toMatchObject({ b: '2' })
+  expect(filterByValue(obj, v => isNumber(v))).toMatchObject({ a: 1 })
+  expect(filterByValue(obj, v => isNonNullable(v))).toMatchObject({ a: 1, b: '2' })
+  expect(filterByValue(obj, v => isNullable(v))).toMatchObject({ c: undefined, d: null })
+})
+
+it('filterByKey', () => {
+  const symbol = Symbol('c')
+  const obj = { a: 1, 2: 2, [symbol]: 3 }
+  
+  expect(filterByKey(obj, k => k === 'a')).toMatchObject({ a: 1 })
+  expect(filterByKey(obj, k => k === '2')).toMatchObject({ 2: 2 })
+  expect(filterByKey(obj, k => isSymbol(k))).toMatchObject({ [symbol]: 3 })
+})
+
+it('getConstructorName', () => {
+  class Test {}
+  
+  expect(getConstructorName(8)).toBe('Number')
+  expect(getConstructorName({})).toBe('Object')
+  expect(getConstructorName(new Test())).toBe('Test')
+  expect(getConstructorName(Object.create(null))).toBe('')
 })

@@ -26,7 +26,6 @@ describe('isHttpUrl', () => {
   })
 })
 
-
 describe('isFileUrl', () => {
   it('should match file urls', () => {
     expect(isFileUrl('file:///test.txt')).toBe(true)
@@ -44,7 +43,6 @@ describe('isFileUrl', () => {
     expect(isFileUrl('/test.txt')).toBe(false)
   })
 })
-
 
 describe('isInternalRoute', () => {
   it('should match slash routes', () => {

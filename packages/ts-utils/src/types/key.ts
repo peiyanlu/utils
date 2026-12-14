@@ -5,7 +5,7 @@ import type { AnyFunction, AsyncFunction } from './function.ts'
 export type KeysOf<T> = keyof T
 
 /** 提取 string 类型的 keys */
-export type StringKeyOf<T> = Extract<keyof T, string>
+export type StringKeysOf<T> = Extract<keyof T, string>
 
 /** 所有方法的键名 */
 export type MethodsOf<T> = {

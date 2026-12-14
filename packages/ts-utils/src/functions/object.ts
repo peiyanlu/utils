@@ -1,5 +1,5 @@
-import type { AbstractClass, Dict, Simplify, StringKeyOf } from '../types/index.ts'
-import { isEmptyString, isInstanceOf, isNullable, isObject, isUndefined } from './is.ts'
+import type { AbstractClass, Dict, Simplify, StringKeysOf } from '../types/index.ts'
+import { isEmptyString, isFunction, isInstanceOf, isNullable, isObject, isUndefined } from './is.ts'
 
 
 /** 安全转换对象为特定类实例 */
@@ -38,20 +38,17 @@ export const pick = <
 /** 获取对象原始类型字符串 */
 export const toRawString = (self: unknown): string => Object.prototype.toString.call(self)
 
-/** @deprecated Use toRawString instead. */
-export const toString = (self: unknown): string => toRawString(self)
-
 /** 获取值的类型标签 */
 export const getTag = (self: unknown): string => toRawString(self).slice(8, -1)
 
 /** 类型化实体 */
-export const typedEntries = <T extends object>(obj: T): { [P in StringKeyOf<T>]: [ P, T[P] ]; }[StringKeyOf<T>][] =>
-  Object.entries(obj) as { [P in StringKeyOf<T>]: [ P, T[P] ] }[StringKeyOf<T>][]
+export const typedEntries = <T extends object>(obj: T): { [P in StringKeysOf<T>]: [ P, T[P] ]; }[StringKeysOf<T>][] =>
+  Object.entries(obj) as { [P in StringKeysOf<T>]: [ P, T[P] ]; }[StringKeysOf<T>][]
 
 /** 映射对象的键和值，并返回新的对象 */
 export const mapObject = <
   T extends Record<PropertyKey, unknown>,
-  S extends Extract<keyof T, string> = Extract<keyof T, string>,
+  S extends StringKeysOf<T> = StringKeysOf<T>,
   R extends PropertyKey = S,
   V = unknown,
 >(
@@ -135,10 +132,7 @@ export const pathToKeys = (path: string): string[] => {
 }
 
 /** 根据键路径删除对象的嵌套属性 */
-export const deleteProperty = (
-  object: Dict,
-  keys: readonly string[],
-): boolean => {
+export const deleteProperty = (object: Dict, keys: readonly string[]): boolean => {
   const last = keys.at(-1)
   if (isUndefined(last)) return false
   
@@ -174,11 +168,7 @@ export const unset = (object: Dict, path: string): boolean => {
 }
 
 /** 根据键路径设置对象的嵌套属性 */
-export const setProperty = (
-  object: Dict,
-  keys: readonly string[],
-  value: unknown,
-): boolean => {
+export const setProperty = (object: Dict, keys: readonly string[], value: unknown): boolean => {
   const last = keys.at(-1)
   if (isUndefined(last)) return false
   
@@ -212,10 +202,7 @@ export const set = (object: Dict, path: string, value: unknown): boolean => {
 }
 
 /** 根据键路径获取对象的嵌套属性 */
-export const getProperty = <V>(
-  object: Dict,
-  keys: readonly string[],
-): V | undefined => {
+export const getProperty = <V>(object: Dict, keys: readonly string[]): V | undefined => {
   const last = keys.at(-1)
   if (isUndefined(last)) return undefined
   
@@ -255,3 +242,39 @@ export const whenObject = <T extends object>(condition: unknown, value: T): Part
 /** 条件为假时返回给定的值 */
 export const unlessObject = <T extends object>(condition: unknown, value: T): Partial<T> =>
   condition ? {} : { ...value }
+
+/** 通过值过滤 */
+export const filterByValue = (obj: object, predicate: (v: unknown) => boolean): Dict<any> => {
+  const result: Dict<any> = {}
+  
+  for (const ownKey of Reflect.ownKeys(obj)) {
+    const value = Reflect.get(obj, ownKey)
+    if (predicate(value)) {
+      Reflect.set(result, ownKey, value)
+    }
+  }
+  
+  return result
+}
+
+/** 通过键过滤 */
+export const filterByKey = (obj: object, predicate: (k: string | symbol) => boolean): Dict<any> => {
+  const result: Dict<any> = {}
+  
+  for (const ownKey of Reflect.ownKeys(obj)) {
+    if (predicate(ownKey)) {
+      Reflect.set(result, ownKey, Reflect.get(obj, ownKey))
+    }
+  }
+  
+  return result
+}
+
+/** 获取构造函数名称 */
+export const getConstructorName = (obj: unknown): string => {
+  const prototype: object | null = Object.getPrototypeOf(obj)
+  
+  if (!isFunction(prototype?.constructor)) return ''
+  
+  return prototype.constructor.name
+}
