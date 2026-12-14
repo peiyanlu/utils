@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eol, isTestFile } from '../src/index.ts'
+import { eol, isInteractive, isTestFile } from '../src/index.ts'
 
 
 describe('isTestFile', () => {
@@ -99,4 +99,39 @@ describe('string helpers', () => {
   it('eol repeats OS line endings', () => {
     expect(eol(2)).toBe(eol() + eol())
   })
+})
+
+function setTTY(stream: NodeJS.ReadStream | NodeJS.WriteStream, value: boolean | undefined) {
+  const original = Object.getOwnPropertyDescriptor(stream, 'isTTY')
+  
+  Object.defineProperty(stream, 'isTTY', {
+    configurable: true,
+    value,
+  })
+  
+  return () => {
+    if (original) {
+      Object.defineProperty(stream, 'isTTY', original)
+    } else {
+      Reflect.deleteProperty(stream, 'isTTY')
+    }
+  }
+}
+
+it.each([
+  [ true, true, true ],
+  [ false, true, false ],
+  [ true, false, false ],
+  [ undefined, true, false ],
+  [ true, undefined, false ],
+])('stdin=%s, stdout=%s → %s', (stdinTTY, stdoutTTY, expected) => {
+  const restoreStdin = setTTY(process.stdin, stdinTTY)
+  const restoreStdout = setTTY(process.stdout, stdoutTTY)
+  
+  try {
+    expect(isInteractive()).toBe(expected)
+  } finally {
+    restoreStdout()
+    restoreStdin()
+  }
 })

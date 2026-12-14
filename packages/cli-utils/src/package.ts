@@ -47,14 +47,3 @@ export const getPackageInfo = (pkgName: string, getPkgDir: (pkg: string) => stri
   
   return { pkg, pkgDir, pkgPath }
 }
-
-/**
- * 通过包管理器执行脚本时生效
- * @defaults UserAgent: `process.env.npm_config_user_agent`
- */
-export const pkgFromUserAgent = (userAgent?: string): { name: string; version: string; } | undefined => {
-  if (!userAgent) return undefined
-  const [ pkgSpec ] = userAgent.split(' ')
-  const [ name, version ] = pkgSpec.split('/')
-  return { name, version }
-}

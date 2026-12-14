@@ -67,10 +67,10 @@ export const pingRegistry = async (registry?: string): Promise<boolean> => {
 /**
  * 获取已登录用户
  * @param {string} registry
- * @returns {Promise<string | undefined>}
+ * @returns {Promise<string>}
  * @defaults npm whoami --registry https://registry.npmjs.org/
  */
-export const getAuthenticatedUser = (registry?: string): Promise<string | undefined> => {
+export const getAuthenticatedUser = (registry?: string): Promise<string> => {
   return runNpm([ 'whoami', ...registryArg(registry) ])
 }
 
@@ -96,10 +96,10 @@ export const hasWriteAccess = async (pkg: string, user: string, registry?: strin
  * 获取指定包的版本
  * @param {string} pkg pkgName pkgName@tag
  * @param {string} registry
- * @returns {Promise<string | undefined>}
+ * @returns {Promise<string>}
  * @defaults npm view <pkg> version
  */
-export const getPublishedVersion = (pkg: string, registry?: string): Promise<string | undefined> => {
+export const getPublishedVersion = (pkg: string, registry?: string): Promise<string> => {
   return runNpm([ 'view', pkg, 'version', ...registryArg(registry) ])
 }
 
@@ -120,14 +120,14 @@ export const getDistTags = async (pkg: string, registry?: string): Promise<strin
  * @param {string} version
  * @param {string[]} args
  * @param {string} cwd
- * @returns {Promise<string | undefined>}
+ * @returns {Promise<string>}
  * @defaults npm version <version> --workspaces=false --no-git-tag-version --allow-same-version
  */
 export const bumpPackageVersion = (
   version: string,
   args: string[] = [],
   cwd: string = '.',
-): Promise<string | undefined> => {
+): Promise<string> => {
   return runNpm([
     'version',
     version,
@@ -141,7 +141,7 @@ export const bumpPackageVersion = (
 /**
  * 发布
  * @param {{access?: string, registry?: string, tag?: string, args?: string[], cwd?: string}} options
- * @returns {Promise<string | undefined>}
+ * @returns {Promise<string>}
  * @defaults npm publish --tag latest --access public --registry https://registry.npmjs.org/ --workspaces=false
  */
 export const publishPackage = (options?: {
@@ -150,7 +150,7 @@ export const publishPackage = (options?: {
   tag?: string
   args?: string[]
   cwd?: string
-}): Promise<string | undefined> => {
+}): Promise<string> => {
   const { tag, access, registry, args = [], cwd = '.' } = options ?? {}
   return runNpm([
     'publish',
@@ -164,9 +164,9 @@ export const publishPackage = (options?: {
 
 /** 解析发布的 dist-tag */
 export const resolvePublishTag = async (pkgName: string, version: string): Promise<string> => {
-  const { isPrerelease, preId = 'next' } = parseVersion(version)
+  const { isPrerelease, preId } = parseVersion(version)
   
-  if (isPrerelease) return preId
+  if (isPrerelease) return preId || 'next'
   
   const active = await getPublishedVersion(pkgName)
   if (!active) return 'latest'

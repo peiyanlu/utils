@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getGithubReleaseUrl, getGithubUrl, parseGitHubRepo } from '../src/index.ts'
+import { getGithubCreateReleaseUrl, getGithubReleaseUrl, getGithubUrl, parseGitHubRepo } from '../src/index.ts'
 
 
 describe('parseGitHubRepo', () => {
@@ -47,7 +47,12 @@ describe('url helpers', () => {
   })
   
   it('getGithubReleaseUrl encodes tag in release url', () => {
-    expect(getGithubReleaseUrl('vuejs', 'core', 'v1.0.0 beta')).toBe(
-      'https://github.com/vuejs/core/releases/tag/v1.0.0%20beta')
+    expect(getGithubReleaseUrl('vuejs', 'core', 'v1.0.0 beta'))
+      .toBe('https://github.com/vuejs/core/releases/tag/v1.0.0%20beta')
+  })
+  
+  it('getGithubCreateReleaseUrl builds repository create release url', () => {
+    expect(getGithubCreateReleaseUrl('vuejs', 'core'))
+      .toBe('https://github.com/vuejs/core/releases/new')
   })
 })

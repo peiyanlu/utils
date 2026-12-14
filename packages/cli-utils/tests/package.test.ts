@@ -1,27 +1,25 @@
-import { createTempWorkspace } from '@peiyanlu/test-tools'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { Tool, useTool } from '@peiyanlu/test-tools'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   getPackageInfo,
   isScopedPackageName,
   isValidPackageName,
-  pkgFromUserAgent,
   toValidPackageName,
   toValidProjectName,
 } from '../src/index.ts'
 
 
-const { path: TEMP_DIR, remove } = createTempWorkspace()
+const { tool } = useTool(Tool)
 
 
-beforeEach(async () => {
-  await rm(TEMP_DIR, { recursive: true })
-  await mkdir(TEMP_DIR, { recursive: true })
+beforeEach(() => {
+  tool.cleanup(true)
 })
 
 afterAll(() => {
-  remove()
+  tool.cleanup()
 })
 
 
@@ -56,35 +54,22 @@ describe('package name utils', () => {
   })
 })
 
-describe('package info utils', () => {
-  it('getPackageInfo reads package metadata and resolved paths', async () => {
-    const pkgDir = join(TEMP_DIR, 'pkg')
-    await mkdir(pkgDir, { recursive: true })
-    await writeFile(join(pkgDir, 'package.json'), JSON.stringify({
+it('getPackageInfo reads package metadata and resolved paths', async () => {
+  const pkgDir = tool.resolve('pkg')
+  await mkdir(pkgDir, { recursive: true })
+  await writeFile(join(pkgDir, 'package.json'), JSON.stringify({
+    name: '@scope/pkg',
+    version: '1.2.3',
+    private: true,
+  }))
+  
+  expect(getPackageInfo('@scope/pkg', () => pkgDir)).toMatchObject({
+    pkg: {
       name: '@scope/pkg',
       version: '1.2.3',
       private: true,
-    }))
-    
-    expect(getPackageInfo('@scope/pkg', () => pkgDir)).toMatchObject({
-      pkg: {
-        name: '@scope/pkg',
-        version: '1.2.3',
-        private: true,
-      },
-      pkgDir,
-      pkgPath: join(pkgDir, 'package.json'),
-    })
-  })
-  
-  it('pkgFromUserAgent parses package manager name and version', () => {
-    expect(pkgFromUserAgent('pnpm/11.10.0 npm/? node/v24.15.0 win32 x64')).toEqual({
-      name: 'pnpm',
-      version: '11.10.0',
-    })
-  })
-  
-  it('pkgFromUserAgent returns undefined for empty user agent', () => {
-    expect(pkgFromUserAgent(undefined)).toBeUndefined()
+    },
+    pkgDir,
+    pkgPath: join(pkgDir, 'package.json'),
   })
 })

@@ -1,6 +1,10 @@
+export * from './deprecated.ts'
+
 export * from './enums.ts'
 
 export * from './github.ts'
+
+export * from './hosting.ts'
 
 export * from './join-url.ts'
 

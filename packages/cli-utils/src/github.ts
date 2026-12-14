@@ -14,3 +14,8 @@ export const getGithubUrl = (owner: string, repo: string): string => {
 export const getGithubReleaseUrl = (owner: string, repo: string, tag: string): string => {
   return `${ getGithubUrl(owner, repo) }/releases/tag/${ encodeURIComponent(tag) }`
 }
+
+/** 生成 GitHub Release 创建页面地址 */
+export const getGithubCreateReleaseUrl = (owner: string, repo: string): string => {
+  return `${ getGithubUrl(owner, repo) }/releases/new`
+}

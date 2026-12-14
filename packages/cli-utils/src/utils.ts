@@ -1,3 +1,4 @@
+import { isTrue } from '@peiyanlu/ts-utils'
 import { EOL } from 'node:os'
 
 
@@ -12,3 +13,6 @@ export const isTestFile = (name: string): boolean => {
 
 /** 基于 EOL 的可多换行函数 */
 export const eol = (n: number = 1): string => EOL.repeat(n)
+
+/** 是否是可交互终端 */
+export const isInteractive = (): boolean => isTrue(process.stdin.isTTY) && isTrue(process.stdout.isTTY)
