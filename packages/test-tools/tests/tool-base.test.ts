@@ -1,5 +1,5 @@
 import { Stats } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTempWorkspace, Tool } from '../src/index.ts'
 
 
@@ -17,7 +17,7 @@ describe('Tool', () => {
   })
   
   it('mkdirSync should create directory', () => {
-    tool.mkdirSync('a/b', { recursive: true })
+    tool.mkdirSync('a/b')
     
     expect(tool.existsSync('a/b')).toBe(true)
   })
@@ -39,7 +39,7 @@ describe('Tool', () => {
   })
   
   it('isDirSync/isFileSync should work', () => {
-    tool.mkdirSync('a/b', { recursive: true })
+    tool.mkdirSync('a/b')
     tool.writeFileSync('test.txt', 'hello')
     
     expect(tool.statSync('a/b')).toBeInstanceOf(Stats)
@@ -83,12 +83,55 @@ describe('Tool', () => {
 })
 
 describe('Tool [Symbol.dispose]', () => {
-  it('mkdirSync should create directory', () => {
-    const { path: cwd } = createTempWorkspace()
-    using tool = new Tool(cwd)
+  it('should call cleanup exactly once when the using scope exits', () => {
+    const { path, remove } = createTempWorkspace()
     
-    tool.mkdirSync('a/b', { recursive: true })
+    using cleanupFn = vi.fn()
     
-    expect(tool.existsSync('a/b')).toBe(true)
+    class MockTool extends Tool {
+      cleanup = cleanupFn
+    }
+    
+    {
+      using tool = new MockTool(path)
+      expect(cleanupFn).toHaveBeenCalledTimes(0)
+    }
+    
+    expect(cleanupFn).toHaveBeenCalledTimes(1)
+    
+    remove()
+  })
+  
+  it('should clean up even when the using block throws', () => {
+    const { path, remove } = createTempWorkspace()
+    
+    using cleanupFn = vi.fn()
+    
+    class MockTool extends Tool {
+      cleanup = cleanupFn
+    }
+    
+    expect(() => {
+      using tool = new MockTool(path)
+      throw new Error('boom')
+    }).toThrow('boom')
+    
+    expect(cleanupFn).toHaveBeenCalledTimes(1)
+    
+    remove()
+  })
+  
+  it('should release the workspace on scope exit', () => {
+    const { path, remove } = createTempWorkspace()
+    
+    const temp = new Tool(path)
+    {
+      using tool = temp
+      expect(temp.existsSync(path)).toBe(true)
+    }
+    
+    expect(temp.existsSync(path)).toBe(false)
+    
+    remove()
   })
 })

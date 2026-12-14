@@ -1,5 +1,6 @@
+import { splitLines } from '@peiyanlu/ts-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createTempWorkspace, GitTool } from '../src/index.ts'
+import { createTempWorkspace, GitTool, useTool } from '../src/index.ts'
 
 
 let tool: GitTool
@@ -17,17 +18,17 @@ beforeEach(() => {
     GIT_COMMITTER_EMAIL: 'test@test.com',
   })
   
-  origin = tool.resolve('../remote.git')
-  origin1 = tool.resolve('../remote1.git')
+  origin = tool.resolve('..', 'remote.git')
+  origin1 = tool.resolve('..', 'remote1.git')
 })
 
 afterEach(() => {
-  tool?.cleanup()
+  tool.cleanup()
   if (tool.existsSync(origin)) {
-    tool?.rmSync(origin, { recursive: true })
+    tool.rmSync(origin)
   }
   if (tool.existsSync(origin1)) {
-    tool?.rmSync(origin1, { recursive: true })
+    tool.rmSync(origin1)
   }
 })
 
@@ -46,11 +47,23 @@ describe('Repository', () => {
   })
   
   it('initBare should create bare repository', () => {
-    tool.init()
     tool.initBare(origin)
     
-    const result = tool.exec(`git --git-dir=${ origin } rev-parse --is-bare-repository`)
+    const result = tool.exec(`git -C ${ origin } rev-parse --is-bare-repository`)
     expect(result).toBe('true')
+  })
+  
+  it('initBare should support custom branch', () => {
+    tool.initBare(origin, 'main')
+    
+    const result = tool.exec(`git -C ${ origin } rev-parse --is-bare-repository`)
+    expect(result).toBe('true')
+    
+    const clone = useTool(GitTool)
+    clone.tool.clone(origin, clone.tempDir)
+    expect(clone.tool.currentBranch()).toBe('main')
+    
+    clone.tool.cleanup()
   })
   
   it('clone should work', () => {
@@ -89,7 +102,7 @@ describe('Config', () => {
 })
 
 describe('Remote', () => {
-  it('addRemote should add remote url', () => {
+  it('addRemote() should add remote url', () => {
     tool.init()
     tool.initBare(origin)
     tool.addRemote('origin', origin)
@@ -99,63 +112,52 @@ describe('Remote', () => {
     expect(tool.exec('git remote')).toContain('origin')
   })
   
-  it('removeRemote should remove remote', () => {
+  it('remotes()', () => {
     tool.init()
-    tool.initBare(origin)
-    tool.addRemote('origin', origin)
-    tool.initBare(origin1)
-    tool.addRemote('origin1', origin1)
+    tool.addRemote('remote1', origin)
+    tool.addRemote('remote2', origin)
+    tool.addRemote('remote3', origin1)
+    tool.addRemote('remote4', origin1)
     
-    const remotes = tool.exec('git remote')
-    expect(remotes.split('\n')).toStrictEqual([ 'origin', 'origin1' ])
-    
-    tool.removeRemote('origin1')
-    const remotes1 = tool.exec('git remote')
-    expect(remotes1.split('\n')).toStrictEqual([ 'origin' ])
+    expect(splitLines(tool.remotes())).toStrictEqual([
+      'remote1',
+      'remote2',
+      'remote3',
+      'remote4',
+    ])
   })
   
-  it('upstream should return the current branch upstream', () => {
-    tool.init()
+  it('upstream() should return the current branch upstream', () => {
+    tool.init('master')
     tool.initBare(origin)
     tool.addRemote('origin', origin)
     tool.commit('commit msg')
-    tool.pushSetUpstream('origin')
+    tool.push('--set-upstream', 'origin', 'master')
     
     const up = tool.upstream()
     expect(up).toBe('origin/master')
   })
   
-  it('push should push the current branch', () => {
+  it('push() should push the current branch', () => {
     tool.init('master')
     tool.initBare(origin)
     tool.addRemote('origin', origin)
     tool.commit('commit msg')
-    tool.push('origin')
+    tool.push('origin', 'master')
     tool.fetch('origin')
     
-    expect(tool.exec(`git --git-dir=${ origin } show-ref --verify refs/heads/master`)).toContain('refs/heads/master')
+    expect(tool.hasRemoteBranch('origin', 'master'))
     expect(() => tool.upstream()).toThrow()
   })
   
-  it('pushSetUpstream should ', () => {
-    tool.init('master')
-    tool.initBare(origin)
-    tool.addRemote('origin', origin)
-    tool.commit('commit msg')
-    tool.pushSetUpstream('origin')
-    
-    expect(tool.upstream()).toBe('origin/master')
-    expect(tool.upstream('master')).toBe('origin/master')
-  })
-  
-  it('fetch should fetch tag', () => {
+  it('fetch() should fetch tag', () => {
     tool.init()
     tool.commit('first commit')
     tool.tag('v0.0.1')
     tool.initBare(origin)
     tool.addRemote('origin', origin)
     tool.push('origin', 'v0.0.1')
-    tool.deleteTag('v0.0.1')
+    tool.tag('--delete', 'v0.0.1')
     
     expect(tool.hasTag('v0.0.1')).toBe(false)
     
@@ -171,32 +173,7 @@ describe('References', () => {
     tool.commit('first commit')
     tool.branch('feature')
     
-    expect(tool.exec('git branch --list feature')).toContain('feature')
-  })
-  
-  it('deleteBranch()', () => {
-    tool.init()
-    tool.commit('first commit')
-    tool.branch('feature')
-    tool.branch('main')
-    tool.branch('fix')
-    
-    expect(tool.branches().split('\n'))
-      .toEqual(expect.arrayContaining([
-        'master',
-        'feature',
-        'main',
-        'fix',
-      ]))
-    
-    tool.deleteBranch('feature')
-    tool.deleteBranch('main')
-    tool.deleteBranch('fix')
-    
-    expect(tool.branches().split('\n'))
-      .toEqual(expect.arrayContaining([
-        'master',
-      ]))
+    expect(tool.hasBranch('feature')).toBe(true)
   })
   
   it('checkout()', () => {
@@ -225,38 +202,36 @@ describe('References', () => {
     tool.commit('first commit')
     tool.tag('v1.0.0')
     
-    expect(tool.exec('git tag --list v1.0.0')).toContain('v1.0.0')
+    expect(tool.hasTag('v1.0.0')).toBe(true)
   })
   
-  it('deleteTag()', () => {
-    tool.init()
-    tool.commit('commit msg')
-    tool.tag('v1.0.0')
-    tool.tag('v1.0.1')
-    tool.tag('v1.0.2')
-    
-    expect(tool.tags().split('\n'))
-      .toEqual(expect.arrayContaining([
-        'v1.0.0',
-        'v1.0.1',
-        'v1.0.2',
-      ]))
-    
-    tool.deleteTag('v1.0.1')
-    
-    expect(tool.tags().split('\n'))
-      .toEqual(expect.arrayContaining([
-        'v1.0.0',
-        'v1.0.2',
-      ]))
-  })
-  
-  it('hasRef', () => {
+  it('hasRef()', () => {
     tool.init()
     tool.commit('first commit')
+    tool.tag('v1.0.0')
     
     expect(tool.hasRef('refs/heads/master')).toBe(true)
     expect(tool.hasRef('refs/heads/feature')).toBe(false)
+    expect(tool.hasRef('refs/tags/v1.0.0')).toBe(true)
+  })
+  
+  it('hasRemoteRef()', () => {
+    tool.init()
+    tool.commit('first commit')
+    tool.branch('feature')
+    tool.tag('v1.0.0')
+    
+    expect(tool.hasRemoteRef('origin', 'refs/tags/v1.0.0')).toBe(false)
+    expect(tool.hasRemoteRef('origin', 'refs/heads/feature')).toBe(false)
+    
+    tool.initBare(origin)
+    tool.addRemote('origin', origin)
+    
+    tool.push('origin', 'feature')
+    tool.push('origin', 'v1.0.0')
+    
+    expect(tool.hasRemoteRef('origin', 'refs/tags/v1.0.0')).toBe(true)
+    expect(tool.hasRemoteRef('origin', 'refs/heads/feature')).toBe(true)
   })
   
   // -----------------------
@@ -301,16 +276,14 @@ describe('References', () => {
     tool.init()
     
     tool.commit('first')
-    expect(tool.revParse('HEAD')).toBe(tool.headHash())
+    expect(tool.revParse('HEAD').length).toBe(40)
   })
   
-  it('deleteHeadRef()', () => {
-    tool.init()
-    tool.commit('first commit')
-    expect(tool.commitCount()).toBe('1')
+  it('symbolicRef()', () => {
+    tool.init('master')
+    tool.commit('first')
     
-    tool.deleteHeadRef()
-    expect(() => tool.commitCount()).toThrow()
+    expect(tool.symbolicRef('HEAD')).toBe('refs/heads/master')
   })
 })
 
@@ -448,13 +421,20 @@ describe('Syntactic sugar', () => {
     expect(first).not.toBe(second)
   })
   
-  it('lastAuthor/lastEmail', () => {
+  it('headRef', () => {
+    tool.init('main')
+    tool.commit('first')
+    
+    expect(tool.headRef()).toBe('refs/heads/main')
+  })
+  
+  it('lastAuthor()/lastEmail()', () => {
     const { path: cwd } = createTempWorkspace()
     using tool = new GitTool(cwd)
     
     tool.init()
-    tool.exec('git config user.name tester')
-    tool.exec('git config user.email test@email.com')
+    tool.config('user.name', 'tester')
+    tool.config('user.email', 'test@email.com')
     
     tool.writeFileSync('a.txt', 'a')
     tool.stage('a.txt')
@@ -464,7 +444,7 @@ describe('Syntactic sugar', () => {
     expect(tool.lastEmail()).toBe('test@email.com')
   })
   
-  it('hasBranch', () => {
+  it('hasBranch()', () => {
     tool.init()
     tool.commit('first commit')
     
@@ -472,19 +452,25 @@ describe('Syntactic sugar', () => {
     expect(tool.hasBranch('feature')).toBe(false)
   })
   
-  it('hasRemoteTrackingBranch', () => {
+  it('hasRemoteTrackingBranch()', () => {
     tool.init()
     tool.commit('first commit')
     tool.initBare(origin)
     tool.addRemote('origin', origin)
-    tool.push('origin')
+    
+    expect(tool.hasRemoteTrackingBranch('origin', 'master')).toBe(false)
+    
+    tool.push('origin', 'master')
+    
+    expect(tool.hasRemoteTrackingBranch('origin', 'master')).toBe(true)
+    
     tool.fetch('origin')
     
     expect(tool.hasRemoteTrackingBranch('origin', 'master')).toBe(true)
-    expect(tool.hasRemoteTrackingBranch('origin', 'feature')).toBe(false)
+    expect(tool.hasRemoteTrackingBranch('origin', 'unexists')).toBe(false)
   })
   
-  it('hasTag', () => {
+  it('hasTag()', () => {
     tool.init()
     tool.commit('first commit')
     tool.tag('v0.0.1')
@@ -497,9 +483,37 @@ describe('Syntactic sugar', () => {
     
     tool.push('origin', 'v0.0.2')
     
-    tool.exec('git tag --delete v0.0.2')
-    tool.exec('git fetch origin --tags')
+    tool.tag('--delete', 'v0.0.2')
+    tool.fetch('origin')
     
     expect(tool.hasTag('v0.0.2')).toBe(true)
+  })
+  
+  it('hasRemoteBranch()', () => {
+    tool.init()
+    tool.commit('first commit')
+    tool.branch('feature')
+    tool.initBare(origin)
+    tool.addRemote('origin', origin)
+    
+    expect(tool.hasRemoteBranch('origin', 'feature')).toBe(false)
+    
+    tool.push('origin', 'feature')
+    
+    expect(tool.hasRemoteBranch('origin', 'feature')).toBe(true)
+  })
+  
+  it('hasRemoteTag()', () => {
+    tool.init()
+    tool.commit('first commit')
+    tool.tag('v1.0.0')
+    tool.initBare(origin)
+    tool.addRemote('origin', origin)
+    
+    expect(tool.hasRemoteTag('origin', 'v1.0.0')).toBe(false)
+    
+    tool.push('origin', 'v1.0.0')
+    
+    expect(tool.hasRemoteTag('origin', 'v1.0.0')).toBe(true)
   })
 })

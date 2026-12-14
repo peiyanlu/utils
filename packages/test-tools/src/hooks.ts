@@ -21,13 +21,21 @@ export const useTool = <T extends Tool = Tool>(
   tool: T;
   tempDir: string;
   tempDirName: string;
+  [Symbol.dispose](): void;
 } => {
   const { env = {} } = options ?? {}
   
   const { path: tempDir, name: tempDirName } = createTempWorkspace()
   const tool = createTool(factory, tempDir, env)
   
-  return { tool, tempDir, tempDirName }
+  return {
+    tool,
+    tempDir,
+    tempDirName,
+    [Symbol.dispose](): void {
+      tool.cleanup()
+    },
+  }
 }
 
 
@@ -48,6 +56,7 @@ export const useToolWithManager = <
   tool: T;
   tempDir: string;
   tempDirName: string;
+  [Symbol.dispose](): void;
 } => {
   const { env = {}, onTeardown, onAfterAll } = options ?? {}
   
@@ -69,5 +78,8 @@ export const useToolWithManager = <
     tool,
     tempDir,
     tempDirName,
+    [Symbol.dispose](): void {
+      tool.cleanup()
+    },
   }
 }

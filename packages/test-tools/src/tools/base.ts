@@ -11,7 +11,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 
 
 export class Tool {
@@ -22,14 +22,15 @@ export class Tool {
   }
   
   mkdirSync(dir: string, options?: MakeDirectoryOptions): string | undefined {
-    return mkdirSync(this.resolve(dir), options)
+    return mkdirSync(this.resolve(dir), { recursive: true, ...options })
   }
   
   rmSync(target: string, options?: RmOptions): void {
-    return rmSync(this.resolve(target), options)
+    return rmSync(this.resolve(target), { recursive: true, force: true, ...options })
   }
   
   writeFileSync(file: string, content: string): void {
+    this.mkdirSync(dirname(file))
     return writeFileSync(this.resolve(file), content)
   }
   
@@ -76,8 +77,8 @@ export class Tool {
   }
   
   cleanup(keepDir: boolean = false): void {
-    this.rmSync(this.cwd, { recursive: true, force: true })
-    keepDir && this.mkdirSync(this.cwd, { recursive: true })
+    this.rmSync(this.cwd)
+    keepDir && this.mkdirSync(this.cwd)
   }
   
   [Symbol.dispose](): void {

@@ -35,6 +35,17 @@ describe('useTool', () => {
     tool.cleanup()
     tool1.cleanup()
   })
+  
+  it('should support using scope', () => {
+    const temp = useTool(Tool)
+    
+    {
+      using unuse = temp
+      expect(temp.tool.existsSync(temp.tempDir)).toBe(true)
+    }
+    
+    expect(temp.tool.existsSync(temp.tempDir)).toBe(false)
+  })
 })
 
 describe('useToolWithManager', () => {
@@ -151,7 +162,7 @@ describe('useToolWithManager', () => {
       Tool,
       [
         () => {
-          tool.mkdirSync(extraDir, { recursive: true })
+          tool.mkdirSync(extraDir)
         },
       ],
       fn => callbacks.push(fn),
@@ -181,6 +192,17 @@ describe('useToolWithManager', () => {
     expect(tool.existsSync(tempDir)).toBe(false)
     expect(onAfterAll).toHaveBeenCalledTimes(1)
     
-    tool.rmSync(extraDir, { recursive: true, force: true })
+    tool.rmSync(extraDir)
+  })
+  
+  it('should support using scope', () => {
+    const temp = useToolWithManager(Tool, [], () => void 0)
+    
+    {
+      using unuse = temp
+      expect(temp.tool.existsSync(temp.tempDir)).toBe(true)
+    }
+    
+    expect(temp.tool.existsSync(temp.tempDir)).toBe(false)
   })
 })

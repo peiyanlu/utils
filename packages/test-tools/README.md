@@ -31,7 +31,10 @@ pnpm add -D @peiyanlu/test-tools
 ### File + process tool
 
 ```ts
-import { Tool } from '@peiyanlu/test-tools'
+import { createTempDirectory, Tool } from '@peiyanlu/test-tools'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 
 describe('Tool', () => {
@@ -39,7 +42,7 @@ describe('Tool', () => {
   let cwd: string
   
   beforeEach(() => {
-    cwd = createTempDir()
+    cwd = createTempDirectory()
     tool = new Tool(cwd)
   })
   
@@ -48,7 +51,7 @@ describe('Tool', () => {
   })
   
   it('mkdirSync should create directory', () => {
-    tool.mkdirSync('a/b', { recursive: true })
+    tool.mkdirSync('a/b')
     
     expect(existsSync(resolve(cwd, 'a/b'))).toBe(true)
   })
@@ -58,7 +61,8 @@ describe('Tool', () => {
 ### Git tool
 
 ```ts
-import { GitTool } from '@peiyanlu/test-tools'
+import { createTempDirectory, GitTool } from '@peiyanlu/test-tools'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 
 describe('GitTool', () => {
@@ -66,7 +70,7 @@ describe('GitTool', () => {
   let cwd: string
   
   beforeEach(() => {
-    cwd = createTempDir()
+    cwd = createTempDirectory()
     tool = new GitTool(cwd)
   })
   
@@ -93,6 +97,7 @@ describe('GitTool', () => {
 
 ```ts
 import { SetupManager } from '@peiyanlu/test-tools'
+import { expect, it } from 'vitest'
 
 
 const manager = new SetupManager()
@@ -124,22 +129,6 @@ import { createTempWorkspace } from '@peiyanlu/test-tools'
 const { path, name, remove, empty } = createTempWorkspace()
 ```
 
-### Auto cleanup
-
-```ts
-using tool = new Tool(cwd)
-// auto cleanup on scope exit
-
-it('mkdirSync should create directory', () => {
-  const cwd = createTempDir()
-  using tool = new Tool(cwd)
-  
-  tool.mkdirSync('a/b', { recursive: true })
-  
-  expect(existsSync(resolve(cwd, 'a/b'))).toBe(true)
-})
-```
-
 ### Hooks
 
 ```ts
@@ -161,6 +150,22 @@ const { manager, tool, tempDir, tempDirName } = useToolWithManager(
     onAfterAll: () => {},
   },
 )
+```
+
+### Auto cleanup
+
+```ts
+import { Tool, useTool, useToolWithManager } from '@peiyanlu/test-tools'
+
+
+using tool = new Tool(process.cwd())
+// auto cleanup on scope exit
+
+using hook = useTool(Tool)
+// auto cleanup on scope exit
+
+using hook = useToolWithManager(Tool)
+// auto cleanup on scope exit
 ```
 
 ## Design
