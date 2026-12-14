@@ -45,6 +45,14 @@ export const gitBranchDeleteForce = async (branch: string): Promise<void> => {
   await gitBranch([ '-D', branch ])
 }
 
+/**
+ * 本地分支设置追踪分支
+ * @defaults `git branch --set-upstream-to refs/remotes/<upstream> <branch>`
+ */
+export const gitBranchSetUpstreamTo = async (upstream: `${ string }/${ string }`, branch: string): Promise<void> => {
+  await gitBranch([ '--set-upstream-to', `refs/remotes/${ upstream }`, branch ])
+}
+
 
 // -----------------------------------------------------
 

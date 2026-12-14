@@ -1,34 +1,34 @@
 import { command } from '@peiyanlu/command-utils'
 import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { gitPush, gitPushBranch, gitPushDeleteRef, gitPushTag, gitTag } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
-      tool.exec(`git init --bare ${ remoteDir }`)
+      tool.initBare(remoteDir)
       tool.init()
-      tool.exec(`git remote add origin ${ remoteDir }`)
+      tool.addRemote('origin', remoteDir)
       
       tool.writeFileSync('./package.json', '{"version": "1.0.0"}')
       tool.stage()
       tool.commit('feat: first commit')
     },
     () => { // 2
-      tool.exec('git checkout -b feature')
+      tool.branch('feature')
+      tool.checkout('feature')
       tool.writeFileSync('./a.txt', '{"version": "1.0.0"}')
       tool.stage()
       tool.commit('feat: feature commit')
     },
     () => { // 3
-      tool.exec('git checkout master')
+      tool.checkout('master')
     },
     () => { // 4
-      tool.exec('git checkout -b to-delete')
+      tool.branch('to-delete')
+      tool.checkout('to-delete')
       tool.writeFileSync('./a.txt', '{"version": "1.0.0"}')
       tool.stage()
       tool.commit('feat: to-delete commit')
@@ -37,18 +37,18 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
   afterAll,
   {
     onTeardown: () => {
-      rmSync(remoteDir, { recursive: true })
+      tool.rmSync(remoteDir)
     },
     onAfterAll: () => {
-      rmSync(remoteDir, { recursive: true })
+      tool.rmSync(remoteDir)
     },
   },
 )
 
-const remoteDir = join(TEMP_DIR, '..', 'git-utils-test-push-remote.git')
+const remoteDir = tool.resolve('..', 'git-utils-test-push-remote.git')
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -58,35 +58,32 @@ describe('git push integration', () => {
     
     await gitPush([ 'origin', 'master' ])
     
-    const refs = tool.exec(`git ls-remote origin refs/heads/master`)
-    expect(refs).toContain('refs/heads/master')
+    expect(tool.hasRemoteBranch('origin', 'master'))
   })
   
   it('pushBranch should push and set upstream', async () => {
     await manager.prepare(2)
     
+    expect(() => tool.upstream()).toThrow()
+    
     await gitPushBranch('origin', 'feature')
     
-    const remote = tool.exec(`git ls-remote origin refs/heads/feature`)
-    expect(remote.trim()).toContain('feature')
-    
-    const upstream = tool.exec(`git rev-parse --abbrev-ref --symbolic-full-name @{u}`)
-    expect(upstream.trim()).toBe('origin/feature')
+    expect(tool.hasRemoteBranch('origin', 'feature'))
+    expect(tool.upstream()).toBe('origin/feature')
   })
   
   it('pushBranch should push and exists upstream', async () => {
     await manager.prepare(2)
     
-    tool.exec(`git push --set-upstream origin feature --force`)
+    tool.push('--set-upstream', 'origin', 'feature')
     tool.commit('feat: exists upstream')
+    
+    expect(tool.upstream()).toBe('origin/feature')
     
     await gitPushBranch('origin', 'feature')
     
-    const remote = tool.exec(`git ls-remote origin refs/heads/feature`)
-    expect(remote.trim()).toContain('feature')
-    
-    const upstream = tool.exec(`git rev-parse --abbrev-ref --symbolic-full-name @{u}`)
-    expect(upstream.trim()).toBe('origin/feature')
+    expect(tool.hasRemoteBranch('origin', 'feature'))
+    expect(tool.upstream()).toBe('origin/feature')
   })
   
   it('pushTag should push tag to remote', async () => {
@@ -95,8 +92,7 @@ describe('git push integration', () => {
     await gitTag([ 'v1.0.0' ])
     await gitPushTag('origin', 'v1.0.0')
     
-    const tags = tool.exec(`git ls-remote --tags origin`)
-    expect(tags).toContain('refs/tags/v1.0.0')
+    expect(tool.hasRemoteTag('origin', 'v1.0.0'))
   })
   
   it('deleteRemote should delete remote branch', async () => {
@@ -105,7 +101,6 @@ describe('git push integration', () => {
     await gitPush([ 'origin', 'to-delete' ])
     await gitPushDeleteRef('origin', 'to-delete')
     
-    const exists = tool.exec(`git ls-remote origin refs/heads/to-delete`)
-    expect(exists).toBe('')
+    expect(tool.hasRemoteBranch('origin', 'to-delete'))
   })
 })

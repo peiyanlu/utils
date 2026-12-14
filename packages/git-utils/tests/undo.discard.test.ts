@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { gitDiscardAll, gitDiscardFile } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -24,7 +24,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -35,7 +35,7 @@ describe('git undo.discard integration', () => {
     await gitDiscardFile('a.txt')
     await gitDiscardFile('b.txt')
     
-    expect(tool.exec('git status --short')).toBe('')
+    expect(tool.status()).toBe('')
     expect(tool.readFileSync('a.txt', 'utf-8')).toBe('1')
   })
   
@@ -44,6 +44,8 @@ describe('git undo.discard integration', () => {
     
     await gitDiscardAll()
     
-    expect(tool.exec('git status --short')).toBe('')
+    expect(tool.status()).toBe('')
+    expect(tool.readFileSync('a.txt', 'utf-8')).toBe('1')
+    expect(tool.readFileSync('b.txt', 'utf-8')).toBe('2')
   })
 })

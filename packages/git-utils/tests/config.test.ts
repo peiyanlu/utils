@@ -38,8 +38,7 @@ describe('git config integration', () => {
     
     await gitConfig([ 'user.name', 'tester-execute' ])
     
-    const value = tool.exec('git config --get user.name').trim()
-    expect(value).toBe('tester-execute')
+    expect(tool.config('user.name')).toBe('tester-execute')
   })
   
   it('gitConfigSync should execute config command synchronously', async () => {
@@ -47,8 +46,7 @@ describe('git config integration', () => {
     
     gitConfigSync([ 'user.name', 'tester-sync' ])
     
-    const value = tool.exec('git config --get user.name').trim()
-    expect(value).toBe('tester-sync')
+    expect(tool.config('user.name')).toBe('tester-sync')
   })
   
   it('gitConfigSet should set local config', async () => {
@@ -56,8 +54,7 @@ describe('git config integration', () => {
     
     await gitConfigSet('user.email', 'test-set-local@test.com')
     
-    const value = tool.exec('git config --get user.email')
-    expect(value.trim()).toBe('test-set-local@test.com')
+    expect(tool.config('user.email')).toBe('test-set-local@test.com')
   })
   
   it('gitConfigSet should set global config', async () => {
@@ -65,8 +62,7 @@ describe('git config integration', () => {
     
     await gitConfigSet('user.email', 'test-set-global@test.com', true)
     
-    const value = tool.exec('git config --global --get user.email')
-    expect(value.trim()).toBe('test-set-global@test.com')
+    expect(tool.globalConfig('user.email')).toBe('test-set-global@test.com')
   })
   
   it('gitConfigGet should return local config value', async () => {
@@ -90,9 +86,8 @@ describe('git config integration', () => {
     
     await gitConfigUnset('user.name')
     
-    const list = tool.exec('git config --list')
-    expect(list).not.toContain('user.name=')
-    expect(() => tool.exec('git config --get user.name')).toThrow(/Command failed/)
+    expect(tool.exec('git config --list')).not.toContain('user.name=')
+    expect(() => tool.config('user.name')).toThrow(/Command failed/)
   })
   
   it('gitConfigUnset should remove global config', async () => {
@@ -100,9 +95,8 @@ describe('git config integration', () => {
     
     await gitConfigUnset('user.name', true)
     
-    const list = tool.exec('git config --global --list')
-    expect(list).not.toContain('user.name=')
-    expect(() => tool.exec('git config --global --get user.name')).toThrow(/Command failed/)
+    expect(tool.exec('git config --global --list')).not.toContain('user.name=')
+    expect(() => tool.globalConfig('user.name')).toThrow(/Command failed/)
   })
   
   it('gitConfigList should return config list', async () => {

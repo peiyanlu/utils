@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { gitUnstageAll, gitUnstageFile } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -31,7 +31,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -39,21 +39,24 @@ describe('git undo.unstage integration', () => {
   it('gitUnstageFile should remove file from index', async () => {
     await manager.prepare(2)
     
-    expect(tool.stagedFiles()).not.toBe('')
+    expect(tool.stagedFiles()).toBe('a.txt')
     expect(tool.unstagedFiles()).toBe('')
     
     await gitUnstageFile('a.txt')
     
     expect(tool.stagedFiles()).toBe('')
-    expect(tool.unstagedFiles()).not.toBe('')
+    expect(tool.unstagedFiles()).toBe('a.txt')
   })
   
   it('gitUnstageAll should remove all staged changes', async () => {
     await manager.prepare(3)
     
+    expect(tool.stagedFiles()).toBe('a.txt\nb.txt')
+    expect(tool.unstagedFiles()).toBe('')
+    
     await gitUnstageAll()
     
     expect(tool.stagedFiles()).toBe('')
-    expect(tool.unstagedFiles()).not.toBe('')
+    expect(tool.unstagedFiles()).toBe('a.txt\nb.txt')
   })
 })

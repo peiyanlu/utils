@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { gitRevertCommit } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -23,7 +23,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -31,13 +31,11 @@ describe('git undo.revert integration', () => {
   it('gitRevertCommit should create revert commit', async () => {
     await manager.prepare(2)
     
-    const head = tool.exec('git rev-parse HEAD')
-    await gitRevertCommit(head.trim())
+    const head = tool.headHash()
+    await gitRevertCommit(head)
     
-    expect(tool.exec('git rev-list --count HEAD').trim())
-      .toBe('3')
+    expect(tool.commitCount()).toBe('3')
     
-    expect(tool.exec('git log -1 --pretty=%s'))
-      .toContain('Revert')
+    expect(tool.logOne()).toContain('Revert')
   })
 })

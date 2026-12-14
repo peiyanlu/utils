@@ -1,10 +1,10 @@
 import { command } from '@peiyanlu/command-utils'
 import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
 import { afterAll, describe, expect, it } from 'vitest'
-import { gitBranchCurrent, gitCheckoutBranch, gitCheckoutBranchForce, gitCheckoutBranchOrphan } from '../src/index.ts'
+import { gitCheckoutBranch, gitCheckoutBranchForce, gitCheckoutBranchOrphan } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -14,30 +14,32 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
       tool.commit('feat: first commit')
     },
     () => { // 2 feature
-      tool.exec('git checkout master')
-      tool.exec('git checkout -b feature')
+      tool.checkout('master')
+      tool.branch('feature')
+      tool.checkout('feature')
       tool.writeFileSync('./a.txt', 'hello')
       tool.stage()
       tool.commit('feat(feature): add a.txt')
-      tool.exec('git checkout master')
+      tool.checkout('master')
     },
     () => { // 3
-      tool.exec('git checkout master')
+      tool.checkout('master')
       tool.writeFileSync('./b.txt', 'world')
       tool.stage()
       tool.commit('feat: second commit')
-      tool.exec('git tag v1.0.0')
+      tool.tag('v1.0.0')
     },
     () => { // 4 feature2
-      tool.exec('git checkout master')
-      tool.exec('git checkout -b feature2')
+      tool.checkout('master')
+      tool.branch('feature2')
+      tool.checkout('feature2')
       tool.writeFileSync('./a.txt', 'hello')
       tool.stage()
       tool.commit('feat(feature2): add a.txt')
-      tool.exec('git checkout master')
+      tool.checkout('master')
     },
     () => { // 5
-      tool.exec('git checkout master')
+      tool.checkout('master')
       tool.writeFileSync('./c.txt', '!')
       tool.stage()
       tool.commit('feat: third commit')
@@ -50,7 +52,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -60,7 +62,7 @@ describe('git checkout integration', () => {
     
     const branch: string = 'checkou-b-branch'
     await gitCheckoutBranch(branch)
-    expect(await gitBranchCurrent()).toBe(branch)
+    expect(tool.currentBranch()).toBe(branch)
   })
   
   it('checkoutBranch should switch to existing branch when creation fails', async () => {
@@ -68,15 +70,15 @@ describe('git checkout integration', () => {
     
     const branch: string = 'feature'
     
-    tool.exec(`git checkout ${ branch }`)
-    const featureHead = tool.exec('git rev-parse HEAD')
-    tool.exec('git checkout master')
-    const masterHead = tool.exec(`git rev-parse HEAD`)
+    tool.checkout(branch)
+    const featureHead = tool.headHash()
+    tool.checkout('master')
+    const masterHead = tool.headHash()
     
     await gitCheckoutBranch(branch)
-    expect(await gitBranchCurrent()).toBe(branch)
+    expect(tool.currentBranch()).toBe(branch)
     
-    const currentHead = tool.exec(`git rev-parse HEAD`)
+    const currentHead = tool.headHash()
     expect(currentHead).toBe(featureHead)
     expect(currentHead).not.toBe(masterHead)
   })
@@ -87,16 +89,16 @@ describe('git checkout integration', () => {
     const branch: string = 'checkout-b-branch-startpoint'
     const startpoint: string = 'v1.0.0'
     await gitCheckoutBranch(branch, startpoint)
-    expect(await gitBranchCurrent()).toBe(branch)
-    expect(tool.exec('git rev-parse HEAD'))
-      .toBe(tool.exec(`git rev-parse ${ startpoint }`))
+    expect(tool.currentBranch()).toBe(branch)
+    expect(tool.headHash())
+      .toBe(tool.revParse(startpoint))
   })
   
   it('checkoutBranchForce should create and switch to new branch', async () => {
     await manager.prepare(2)
     
     await gitCheckoutBranchForce('feature')
-    expect(await gitBranchCurrent()).toBe('feature')
+    expect(tool.currentBranch()).toBe('feature')
   })
   
   it('checkoutBranchForce should reset existing branch to current HEAD', async () => {
@@ -104,15 +106,15 @@ describe('git checkout integration', () => {
     
     const branch: string = 'feature2'
     
-    tool.exec(`git checkout ${ branch }`)
-    const featureHead = tool.exec('git rev-parse HEAD')
-    tool.exec('git checkout master')
-    const masterHead = tool.exec(`git rev-parse HEAD`)
+    tool.checkout(branch)
+    const featureHead = tool.headHash()
+    tool.checkout('master')
+    const masterHead = tool.headHash()
     
     await gitCheckoutBranchForce(branch)
-    expect(await gitBranchCurrent()).toBe(branch)
+    expect(tool.currentBranch()).toBe(branch)
     
-    const currentHead = tool.exec(`git rev-parse HEAD`)
+    const currentHead = tool.headHash()
     expect(currentHead).toBe(masterHead)
     expect(currentHead).not.toBe(featureHead)
   })
@@ -123,9 +125,9 @@ describe('git checkout integration', () => {
     const branch: string = 'checkout-B-branch-startpoint'
     const startpoint: string = 'v1.0.0'
     await gitCheckoutBranchForce(branch, startpoint)
-    expect(await gitBranchCurrent()).toBe(branch)
-    expect(tool.exec('git rev-parse HEAD'))
-      .toBe(tool.exec(`git rev-parse ${ startpoint }`))
+    expect(tool.currentBranch()).toBe(branch)
+    expect(tool.headHash())
+      .toBe(tool.revParse(startpoint))
   })
   
   it('gitCheckoutBranchOrphan should create an orphan branch', async () => {
@@ -134,10 +136,10 @@ describe('git checkout integration', () => {
     const branch = 'branch-orphan'
     await gitCheckoutBranchOrphan(branch)
     
-    expect(await gitBranchCurrent()).toBe(branch)
-    expect(() => tool.exec(`git rev-parse ${ branch }`)).toThrow()
+    expect(tool.currentBranch()).toBe(branch)
+    expect(() => tool.revParse(branch)).toThrow()
     
-    const status = tool.exec('git status --short')
+    const status = tool.status()
     expect(status).not.toBe('')
     status
       .split('\n')
@@ -154,10 +156,10 @@ describe('git checkout integration', () => {
     const startpoint: string = 'v1.0.0'
     await gitCheckoutBranchOrphan(branch, startpoint)
     
-    expect(await gitBranchCurrent()).toBe(branch)
-    expect(() => tool.exec(`git rev-parse ${ branch }`)).toThrow()
+    expect(tool.currentBranch()).toBe(branch)
+    expect(() => tool.revParse(branch)).toThrow()
     
-    const status = tool.exec('git status --short')
+    const status = tool.status()
     expect(status).not.toBe('')
     status
       .split('\n')

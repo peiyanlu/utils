@@ -4,7 +4,7 @@ import { afterAll, expect, it } from 'vitest'
 import { gitReset, gitResetSync, gitRestore, gitRestoreSync } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -24,7 +24,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -53,7 +53,7 @@ it('gitReset should execute reset command', async () => {
   
   await gitReset([ '--soft', 'HEAD~1' ])
   
-  expect(tool.exec('git rev-list --count HEAD').trim()).toBe('1')
+  expect(tool.commitCount()).toBe('1')
 })
 
 it('gitResetSync should execute reset command', async () => {
@@ -61,5 +61,5 @@ it('gitResetSync should execute reset command', async () => {
   
   gitResetSync([ '--soft', 'HEAD~1' ])
   
-  expect(tool.exec('git rev-list --count HEAD').trim()).toBe('1')
+  expect(tool.commitCount()).toBe('1')
 })

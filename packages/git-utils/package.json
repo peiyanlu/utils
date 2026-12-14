@@ -15,8 +15,7 @@
   },
   "dependencies": {
     "@peiyanlu/ts-utils": "workspace:^",
-    "@peiyanlu/command-utils": "workspace:^",
-    "@peiyanlu/node-utils": "workspace:^"
+    "@peiyanlu/command-utils": "workspace:^"
   },
   "devDependencies": {
     "@peiyanlu/test-tools": "workspace:^"

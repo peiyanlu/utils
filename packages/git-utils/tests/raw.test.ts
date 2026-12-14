@@ -24,6 +24,7 @@ const rawCommands = [
   [ 'gitConfig', 'gitConfigSync', 'config' ],
   [ 'gitSymbolicRef', 'gitSymbolicRefSync', 'symbolic-ref' ],
   [ 'gitUpdateRef', 'gitUpdateRefSync', 'update-ref' ],
+  [ 'gitShowRef', 'gitShowRefSync', 'show-ref' ],
   [ 'gitPush', 'gitPushSync', 'push' ],
   [ 'gitRemote', 'gitRemoteSync', 'remote' ],
   [ 'gitTag', 'gitTagSync', 'tag' ],
@@ -41,13 +42,6 @@ const rawCommands = [
   [ 'gitLog', 'gitLogSync', 'log' ],
   [ 'gitInit', 'gitInitSync', 'init' ],
   [ 'gitFetch', 'gitFetchSync', 'fetch' ],
-] as const
-
-const rawCommandsWithDefaultArgs = [
-  [ 'gitCommit', 'gitCommitSync', 'commit' ],
-  [ 'gitStatus', 'gitStatusSync', 'status' ],
-  [ 'gitDiff', 'gitDiffSync', 'diff' ],
-  [ 'gitStash', 'gitStashSync', 'stash' ],
 ] as const
 
 
@@ -68,17 +62,5 @@ describe('git raw wrappers', () => {
     ;(raw[syncName] as any)(args, options)
     
     expect(mocks.runGitSync).toHaveBeenCalledWith([ command, ...args ], options)
-  })
-  
-  it.each(rawCommandsWithDefaultArgs)('%s defaults to empty args', async (asyncName, _syncName, command) => {
-    await (raw[asyncName] as any)()
-    
-    expect(mocks.runGit).toHaveBeenCalledWith([ command ], undefined)
-  })
-  
-  it.each(rawCommandsWithDefaultArgs)('%s defaults to empty args synchronously', (_asyncName, syncName, command) => {
-    ;(raw[syncName] as any)()
-    
-    expect(mocks.runGitSync).toHaveBeenCalledWith([ command ], undefined)
   })
 })

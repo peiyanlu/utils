@@ -14,7 +14,7 @@ import {
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -42,7 +42,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -54,8 +54,7 @@ describe('git undo.restore integration', () => {
     
     await gitRestoreFile('a.txt')
     
-    const content = tool.readFileSync('a.txt', 'utf8')
-    expect(content).toBe('1')
+    expect(tool.readFileSync('a.txt', 'utf8')).toBe('1')
   })
   
   it('gitRestoreAll should discard all unstaged changes', async () => {
@@ -126,7 +125,7 @@ describe('git undo.restore integration', () => {
       // await gitRestoreFileFrom('HEAD~1', 'b.txt')
       await gitRestoreFileFrom('HEAD', 'b.txt')
       
-      expect(tool.exec('git status --short')).not.toBe('')
+      expect(tool.status()).not.toBe('')
       expect(tool.exec('git show :a.txt')).toBe('1')
       expect(tool.readFileSync('a.txt', 'utf-8')).toBe('1')
       
@@ -139,7 +138,7 @@ describe('git undo.restore integration', () => {
       
       await gitRestoreAllFrom('HEAD~1')
       
-      expect(tool.exec('git status --short')).not.toBe('')
+      expect(tool.status()).not.toBe('')
       expect(tool.exec('git show :a.txt')).toBe('1')
       expect(tool.readFileSync('a.txt', 'utf-8')).toBe('1')
     })
@@ -151,7 +150,7 @@ describe('git undo.restore integration', () => {
       
       console.log(tool.exec('git diff --cached --name-only'))
       
-      expect(tool.exec('git status --short')).toBe('')
+      expect(tool.status()).toBe('')
       expect(tool.exec('git show :a.txt')).toBe('11')
       expect(tool.readFileSync('a.txt', 'utf-8')).toBe('11')
     })

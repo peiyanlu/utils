@@ -1,12 +1,12 @@
-import { runGit } from '@peiyanlu/command-utils'
 import { splitNonEmptyLines } from '@peiyanlu/ts-utils'
 import { gitFetch, gitInit, gitLog, gitRevList, gitRevParse, gitStatus, gitSymbolicRef, gitUpdateRef } from './raw.ts'
+import { gitRemoteSetHeadAuto } from './remote.ts'
 import { getLatestTag, getPreviousTag } from './tag.ts'
 
 
 /** 初始化裸仓库，模拟远程仓库 */
-export const initBareRepo = async (dir: string): Promise<void> => {
-  await gitInit([ '--bare', dir ])
+export const initBareRepo = async (dir: string, branch = 'master'): Promise<void> => {
+  await gitInit([ '--bare', '--initial-branch', branch, dir ])
 }
 
 /** 初始化仓库 */
@@ -16,19 +16,18 @@ export const initRepo = async (branch = 'master'): Promise<void> => {
 
 /** 判断指定目录是否是 git 仓库 */
 export const isGitRepo = async (dir: string = '.'): Promise<boolean> => {
-  return runGit(
-    [ '-C', dir, 'status' ],
-    { error: 'throw', trimEnd: true },
+  return gitRevParse(
+    [ '--is-inside-work-tree' ],
+    { cwd: dir },
   )
-    .then(_ => true)
-    .catch(_ => false)
+    .then(res => 'true' === res)
 }
 
 /** 判断指定目录是否是 git 裸仓库 */
 export const isGitBareRepo = async (dir: string = '.'): Promise<boolean> => {
   return gitRevParse(
     [ '--is-bare-repository' ],
-    { trimEnd: true, cwd: dir },
+    { cwd: dir },
   )
     .then(res => 'true' === res)
 }
@@ -44,16 +43,14 @@ export const isWorkingTreeClean = async (): Promise<boolean> => {
  * @defaults `git rev-parse --abbrev-ref --symbolic-full-name "<branch>@{u}"`
  */
 export const hasUpstream = async (branch?: string): Promise<boolean> => {
-  const ref = branch ? `${ branch }@{u}` : '@{u}'
-  const upstream = await gitRevParse([ '--abbrev-ref', '--symbolic-full-name', ref ])
-  return Boolean(upstream)
+  return Boolean(await gitRevParse([ '--abbrev-ref', '--symbolic-full-name', `${ branch ?? '' }@{u}` ]))
 }
 
 /**
  * 获取完整 hash
  * @defaults `git rev-parse <rev>`
  */
-export const getFullHash = async (rev: string): Promise<string | undefined> => {
+export const getFullHash = async (rev: string): Promise<string> => {
   return gitRevParse([ rev ])
 }
 
@@ -61,12 +58,12 @@ export const getFullHash = async (rev: string): Promise<string | undefined> => {
  * 获取短 hash
  * @defaults `git rev-parse --short <rev>`
  */
-export const getShortHash = async (rev: string): Promise<string | undefined> => {
+export const getShortHash = async (rev: string): Promise<string> => {
   return gitRevParse([ '--short', rev ])
 }
 
 /**
- * 提取所有分支
+ * 从所有配置的远端获取更新，并清理本地已失效的远端跟踪引用
  * @defaults `git fetch --all --prune`
  */
 export const fetchAllPrune = async (): Promise<void> => {
@@ -75,9 +72,9 @@ export const fetchAllPrune = async (): Promise<void> => {
 
 /**
  * 获取当前工作区状态
- * @defaults `git status --short --untracked-files=no`
+ * @defaults `git status --short`
  */
-export const getShortStatus = async (): Promise<string | undefined> => {
+export const getShortStatus = async (): Promise<string> => {
   return gitStatus([ '--short' ])
 }
 
@@ -153,7 +150,7 @@ export const getLogSince = async (
   from: string = '',
   to: string = 'HEAD',
   scope?: string,
-): Promise<string | undefined> => {
+): Promise<string> => {
   const cmd = [ '--pretty=format:* %s (%h)' ]
   if (from) cmd.push(`${ from }...${ to }`)
   if (scope) cmd.push(...[ '--', scope ])
@@ -191,4 +188,10 @@ export const gitDeleteHeadRef = async (): Promise<void> => {
 export const createUnbornBranch = async (branch: string): Promise<void> => {
   await gitSymbolicRef([ 'HEAD', `refs/heads/${ branch }` ])
   await gitUpdateRef([ '-d', 'HEAD' ])
+}
+
+/** 获取远程默认分支 */
+export const getDefaultBranch = async (remote: string): Promise<string> => {
+  await gitRemoteSetHeadAuto(remote)
+  return (await gitRevParse([ '--abbrev-ref', `${ remote }/HEAD` ])).slice(`${ remote }/`.length)
 }

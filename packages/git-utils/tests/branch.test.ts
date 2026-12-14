@@ -1,7 +1,5 @@
 import { command } from '@peiyanlu/command-utils'
 import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   getLocalBranches,
@@ -12,10 +10,11 @@ import {
   gitBranchDeleteForce,
   gitBranchMove,
   gitBranchMoveForce,
+  gitBranchSetUpstreamTo,
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -25,41 +24,50 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
       tool.commit('feat: first commit')
     },
     () => { // 2
-      tool.exec('git checkout -b feature')
+      tool.branch('feature')
+      tool.checkout('feature')
     },
     () => { // 3
       tool.exec('git checkout --detach')
     },
     () => { // 4
-      tool.exec('git checkout -b old-name')
+      tool.branch('old-name')
+      tool.checkout('old-name')
     },
     () => { // 5
-      tool.exec('git checkout -b old-m-name')
-      tool.exec('git checkout master')
-      tool.exec('git checkout -b new-m-name')
-      tool.exec('git checkout old-m-name')
+      tool.branch('old-m-name')
+      tool.checkout('old-m-name')
+      
+      tool.checkout('master')
+      
+      tool.branch('new-m-name')
+      tool.checkout('new-m-name')
+      
+      tool.checkout('old-m-name')
     },
     () => { // 6
-      tool.exec('git checkout -b feature1')
-      tool.exec('git checkout master')
-      tool.exec('git merge feature1')
+      tool.branch('feature1')
+      tool.checkout('feature1')
+      
+      tool.checkout('master')
+      
+      tool.merge('feature1')
     },
     () => { // 7
-      tool.exec('git checkout -b feature2')
+      tool.branch('feature2')
+      tool.checkout('feature2')
+      
       tool.writeFileSync('./test.txt', 'hello')
-      tool.exec('git add .')
-      tool.exec('git commit -m "feat: test"')
-      tool.exec('git checkout master')
-    },
-    () => { // 8
-      tool.exec('git update-ref -d HEAD')
+      tool.stage()
+      tool.commit('feat: test')
+      tool.checkout('master')
     },
   ],
   afterAll,
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -70,7 +78,7 @@ describe('git branch integration', () => {
     const branch = 'only-create-branch'
     await gitBranch([ branch ])
     
-    const branches = tool.exec('git branch')
+    const branches = tool.branches()
     expect(branches).toContain(branch)
   })
   
@@ -91,7 +99,7 @@ describe('git branch integration', () => {
     
     await gitBranchMove('old-name', 'new-name')
     
-    const branches = tool.exec('git branch')
+    const branches = tool.branches()
     
     expect(branches).toContain('new-name')
     expect(branches).not.toContain('old-name')
@@ -102,7 +110,7 @@ describe('git branch integration', () => {
     
     await gitBranchMoveForce('old-name', 'new-name')
     
-    const branches = tool.exec('git branch')
+    const branches = tool.branches()
     
     expect(branches).toContain('new-name')
     expect(branches).not.toContain('old-name')
@@ -114,7 +122,7 @@ describe('git branch integration', () => {
     const branch = 'feature1'
     await gitBranchDelete(branch)
     
-    const branches = tool.exec('git branch')
+    const branches = tool.branches()
     
     expect(branches).not.toContain(branch)
   })
@@ -125,9 +133,28 @@ describe('git branch integration', () => {
     const branch = 'feature2'
     await gitBranchDeleteForce(branch)
     
-    const branches = tool.exec('git branch')
+    const branches = tool.branches()
     
     expect(branches).not.toContain(branch)
+  })
+  
+  it('gitBranchSetUpstreamTo should set the upstream branch', async () => {
+    await manager.prepare(2)
+    
+    const remote = tool.resolve('..', 'git-utils-remote-track.git')
+    
+    tool.initBare(remote)
+    tool.addRemote('origin', remote)
+    tool.push('origin', 'feature')
+    tool.fetch('origin')
+    
+    expect(() => tool.upstream('feature')).toThrow()
+    
+    await gitBranchSetUpstreamTo('origin/feature', 'feature')
+    
+    expect(tool.upstream('feature')).toBe('origin/feature')
+    
+    tool.rmSync(remote)
   })
   
   it('getLocalBranches should return all branch names', async () => {
@@ -142,18 +169,18 @@ describe('git branch integration', () => {
   it('getRemoteBranches should return all remote branch names', async () => {
     await manager.prepare(2)
     
-    const remote = join(TEMP_DIR, '..', 'git-utils-remote-branch.git')
+    const remote = tool.resolve('..', 'git-utils-remote-branch.git')
     
     tool.initBare(remote)
-    tool.exec(`git remote add origin ${ remote }`)
-    tool.exec('git push -u origin master')
-    tool.exec('git push -u origin feature')
+    tool.addRemote('origin', remote)
+    tool.push('--set-upstream', 'origin', 'master')
+    tool.push('--set-upstream', 'origin', 'feature')
     
     expect(await getRemoteBranches()).toEqual([
       'origin/feature',
       'origin/master',
     ])
     
-    rmSync(remote, { recursive: true })
+    tool.rmSync(remote)
   })
 })

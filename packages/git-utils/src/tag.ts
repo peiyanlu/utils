@@ -94,7 +94,7 @@ export const getRemoteTags = async (
 export const getLatestTag = async (
   match: string = '*',
   exclude: string | string[] = '*-beta.*',
-): Promise<string> => {
+): Promise<string | undefined> => {
   const [ latestTag ] = await getLocalTags(match, exclude, GitSorter.NAME_DESC, 1)
   return latestTag
 }
@@ -104,7 +104,7 @@ export const getPreviousTag = async (
   tag: string,
   match: string = '*',
   exclude: string | string[] = '*-beta.*',
-): Promise<string> => {
+): Promise<string | undefined> => {
   const all = await getLocalTags(match, exclude, GitSorter.NAME_DESC, 0)
   const index = all.findIndex(k => tag === k)
   return all[index + 1]

@@ -1,31 +1,30 @@
+import { unless } from '@peiyanlu/ts-utils'
 import { hasUpstream } from './misc.ts'
 import { gitPush } from './raw.ts'
 
 
 /**
  * 推送 tag 到远程
- * @defaults `git push <remote> refs/tags/<tag> <args>`
+ * @defaults `git push <args> <remote> refs/tags/<tag>`
  */
 export const gitPushTag = async (remote: string, tag: string, args: string[] = []): Promise<void> => {
-  await gitPush([ remote, `refs/tags/${ tag }`, ...args ])
+  await gitPush([ ...args, remote, `refs/tags/${ tag }` ])
 }
 
 /**
- * 推送分支到远程
- * 自动处理 upstream
- * @defaults `git push <remote> <branch> [--set-upstream] <args>`
+ * 推送分支到远程 自动处理 upstream
+ * @defaults `git push [--set-upstream] <args> <remote> refs/heads/<branch>`
  */
 export const gitPushBranch = async (remote: string, branch: string, args: string[] = []): Promise<void> => {
-  const has = await hasUpstream()
-  const u = !has ? [ '--set-upstream' ] : []
+  const u = unless(await hasUpstream(branch), '--set-upstream')
   
-  await gitPush([ remote, branch, ...u, ...args ])
+  await gitPush([ ...u, ...args, remote, `refs/heads/${ branch }` ])
 }
 
 /**
  * 删除远程引用（分支、tag）
- * @defaults `git push <remote> <ref> --delete <args>`
+ * @defaults `git push --delete <args> <remote> <ref>`
  */
 export const gitPushDeleteRef = async (remote: string, ref: string, args: string[] = []): Promise<void> => {
-  await gitPush([ remote, ref, '--delete', ...args ])
+  await gitPush([ '--delete', ...args, remote, ref ])
 }

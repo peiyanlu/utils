@@ -10,7 +10,7 @@ import {
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -19,12 +19,12 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
       tool.stage()
     },
     () => { // 2
-      tool.exec('git update-ref -d HEAD')
+      tool.checkout('--orphan', `commit-${ Math.random().toString(32).slice(2) }`)
       tool.writeFileSync('./a.txt', 'hello')
       tool.stage()
     },
     () => { // 3
-      tool.exec('git update-ref -d HEAD')
+      tool.checkout('--orphan', `commit-${ Math.random().toString(32).slice(2) }`)
       tool.commit('feat: before empty commit')
     },
   ],
@@ -32,7 +32,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -40,67 +40,59 @@ describe('git commit integration', () => {
   it('gitCommit should execute commit command', async () => {
     await manager.prepare(1)
     
-    await gitCommit([ '--message', 'first commit' ])
+    await gitCommit([ '--message', 'feat: first commit' ])
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    expect(message).toBe('first commit')
+    expect(tool.logOne()).toBe('feat: first commit')
   })
   
   it('gitCommitMessage should create commit with message', async () => {
     await manager.prepare(2)
     
-    await gitCommitMessage('feat: first')
+    await gitCommitMessage('feat: commit message')
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    expect(message).toBe('feat: first')
+    expect(tool.logOne()).toBe('feat: commit message')
   })
   
   it('gitCommitAmend should replace previous commit message', async () => {
     await manager.prepare(1)
     
-    await gitCommitMessage('gitCommitAmend first')
-    await gitCommitAmend('gitCommitAmend second')
+    await gitCommitMessage('feat: commit for amend first')
+    await gitCommitAmend('feat: commit amended')
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    const count = tool.exec('git rev-list --count HEAD').trim()
-    expect(message).toBe('gitCommitAmend second')
-    expect(count).toBe('1')
+    expect(tool.logOne()).toBe('feat: commit amended')
+    expect(tool.commitCount()).toBe('1')
   })
   
   it('gitCommitAmendNoEdit should preserve commit message', async () => {
     await manager.prepare(2)
     
-    await gitCommitMessage('gitCommitMessage first')
+    await gitCommitMessage('feat: commit for amend with no-edit')
     
     tool.writeFileSync('./c.txt', 'updated')
     tool.stage()
     
     await gitCommitAmendNoEdit()
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    expect(message).toBe('gitCommitMessage first')
-    const count = tool.exec('git rev-list --count HEAD').trim()
-    expect(count).toBe('1')
+    expect(tool.logOne()).toBe('feat: commit for amend with no-edit')
+    
+    expect(tool.commitCount()).toBe('1')
     expect(tool.exec('git show HEAD:c.txt')).toBe('updated')
   })
   
   it('gitCommitAllowEmpty should create empty commit', async () => {
     await manager.prepare(3)
     
-    await gitCommitAllowEmpty('empty commit')
+    await gitCommitAllowEmpty('chore: empty commit')
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    const count = tool.exec('git rev-list --count HEAD').trim()
-    expect(message).toBe('empty commit')
-    expect(count).toBe('2')
+    expect(tool.logOne()).toBe('chore: empty commit')
+    expect(tool.commitCount()).toBe('2')
   })
   
   it('gitCommit should support additional args', async () => {
     await manager.prepare(1)
     
-    await gitCommit([ '--message', 'signed', '--no-gpg-sign' ])
+    await gitCommit([ '--message', 'chore: commit signed', '--no-gpg-sign' ])
     
-    const message = tool.exec('git log -1 --pretty=%s').trim()
-    expect(message).toBe('signed')
+    expect(tool.logOne()).toBe('chore: commit signed')
   })
 })

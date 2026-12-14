@@ -1,7 +1,5 @@
 import { command } from '@peiyanlu/command-utils'
 import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   getRemoteList,
@@ -12,41 +10,42 @@ import {
   gitRemoteGetUrl,
   gitRemoteRemove,
   gitRemoteRename,
+  gitRemoteSetHeadAuto,
   gitRemoteSetUrl,
   gitRemoteSync,
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
-      tool.exec(`git init --bare ${ remoteDir1 }`)
-      tool.exec(`git init --bare ${ remoteDir2 }`)
+      tool.initBare(remoteDir1)
+      tool.initBare(remoteDir2)
       tool.init()
     },
     () => { // 2
-      tool.exec(`git remote add upstream ${ remoteDir2 }`)
+      tool.addRemote('upstream', remoteDir2)
     },
   ],
   afterAll,
   {
     onTeardown: () => {
-      rmSync(remoteDir1, { recursive: true })
-      rmSync(remoteDir2, { recursive: true })
+      tool.rmSync(remoteDir1)
+      tool.rmSync(remoteDir2)
     },
     onAfterAll: () => {
-      rmSync(remoteDir1, { recursive: true })
-      rmSync(remoteDir2, { recursive: true })
+      tool.rmSync(remoteDir1)
+      tool.rmSync(remoteDir2)
     },
   },
 )
 
-const remoteDir1 = join(TEMP_DIR, '..', 'git-utils-test-remote-origin.git')
-const remoteDir2 = join(TEMP_DIR, '..', 'git-utils-test-remote-upstream.git')
+const remoteDir1 = tool.resolve('..', 'git-utils-test-remote-origin.git')
+const remoteDir2 = tool.resolve('..', 'git-utils-test-remote-upstream.git')
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -57,7 +56,7 @@ describe('git remote integration', () => {
     await gitRemoteAdd('origin', remoteDir1)
     
     const result = await gitRemote([])
-    expect(result?.trim()).toBe('origin')
+    expect(result).toBe('origin')
   })
   
   it('gitRemoteSync should execute remote command', async () => {
@@ -66,7 +65,7 @@ describe('git remote integration', () => {
     await gitRemoteAdd('origin', remoteDir1)
     
     const result = gitRemoteSync([])
-    expect(result?.trim()).toBe('origin')
+    expect(result).toBe('origin')
   })
   
   it('gitRemoteAdd should add remote', async () => {
@@ -74,7 +73,7 @@ describe('git remote integration', () => {
     
     await gitRemoteAdd('origin', remoteDir1)
     
-    expect(tool.exec('git remote').trim()).toBe('origin')
+    expect(tool.remotes()).toBe('origin')
   })
   
   it('gitRemoteRename should rename remote', async () => {
@@ -82,7 +81,7 @@ describe('git remote integration', () => {
     
     await gitRemoteRename('upstream', 'upstream-new')
     
-    expect(tool.exec('git remote').trim()).toContain('upstream-new')
+    expect(tool.remotes()).toContain('upstream-new')
   })
   
   it('gitRemoteRemove should remove remote', async () => {
@@ -90,14 +89,36 @@ describe('git remote integration', () => {
     
     await gitRemoteRemove('upstream')
     
-    expect(tool.exec('git remote').trim()).toBe('')
+    expect(tool.remotes()).toBe('')
+  })
+  
+  it('gitRemoteSetHeadAuto should auto set `<remote>/HEAD` when remote-tracking exists', async () => {
+    await manager.prepare(2)
+    tool.commit('first commit')
+    tool.push('upstream', 'master')
+    
+    expect(() => tool.revParse('--abbrev-ref', 'upstream/HEAD')).toThrow()
+    
+    await gitRemoteSetHeadAuto('upstream')
+    
+    expect(tool.revParse('--abbrev-ref', 'upstream/HEAD')).toBe('upstream/master')
+  })
+  
+  it('gitRemoteSetHeadAuto should fail when remote-tracking does not exist', async () => {
+    await manager.prepare(2)
+    
+    expect(() => tool.revParse('--abbrev-ref', 'upstream/HEAD')).toThrow()
+    
+    await gitRemoteSetHeadAuto('upstream')
+    
+    expect(() => tool.revParse('--abbrev-ref', 'upstream/HEAD')).toThrow()
   })
   
   it('getRemoteNames should return all remote names', async () => {
     await manager.prepare(1)
     
-    await gitRemoteAdd('origin', remoteDir1)
-    await gitRemoteAdd('upstream', remoteDir2)
+    tool.addRemote('origin', remoteDir1)
+    tool.addRemote('upstream', remoteDir2)
     
     expect(await getRemoteNames()).toEqual([
       'origin',
@@ -108,7 +129,7 @@ describe('git remote integration', () => {
   it('getRemoteUrl should return remote url', async () => {
     await manager.prepare(1)
     
-    await gitRemoteAdd('origin', remoteDir1)
+    tool.addRemote('origin', remoteDir1)
     
     expect(await getRemoteUrl('origin')).toContain(remoteDir1)
   })
@@ -116,7 +137,7 @@ describe('git remote integration', () => {
   it('getRemoteUrl should support custom remote', async () => {
     await manager.prepare(1)
     
-    await gitRemoteAdd('upstream', remoteDir2)
+    tool.addRemote('upstream', remoteDir2)
     
     expect(await getRemoteUrl('upstream'))
       .toContain(remoteDir2)
@@ -125,8 +146,8 @@ describe('git remote integration', () => {
   it('getRemoteList should return name and url', async () => {
     await manager.prepare(1)
     
-    await gitRemoteAdd('origin', remoteDir1)
-    await gitRemoteAdd('upstream', remoteDir2)
+    tool.addRemote('origin', remoteDir1)
+    tool.addRemote('upstream', remoteDir2)
     
     expect(await getRemoteList()).toEqual([
       {
@@ -153,18 +174,18 @@ describe('git remote integration', () => {
   })
   
   it('gitRemoteSetUrl should get remote url', async () => {
-    await manager.prepare(1)
+    await manager.prepare(2)
     
-    tool.exec(`git remote add origin ${ remoteDir1 }`)
-    const remote = await gitRemoteGetUrl([ 'origin' ])
-    expect(remote).toBe(remoteDir1)
+    await gitRemoteSetUrl([ '--push', 'upstream', remoteDir1 ])
+    
+    expect(tool.exec('git remote get-url --push upstream')).toBe(remoteDir1)
   })
   
   it('gitRemoteGetUrl should set push remote url', async () => {
     await manager.prepare(2)
     
-    await gitRemoteSetUrl([ '--push', 'upstream', remoteDir1 ])
+    const remote = await gitRemoteGetUrl([ 'upstream' ])
     
-    expect(tool.exec(`git remote get-url --push upstream`).trim()).toBe(remoteDir1)
+    expect(remote).toBe(remoteDir2)
   })
 })

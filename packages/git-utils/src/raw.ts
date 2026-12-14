@@ -2,6 +2,8 @@ import type { CommandOutput, SpawnAsyncOpts, SpawnSyncOpts } from '@peiyanlu/com
 import { runGit, runGitSync } from '@peiyanlu/command-utils'
 
 
+export { runGit, runGitSync }
+
 /**
  * 引用解析操作
  * @defaults `git rev-parse <args>`
@@ -90,12 +92,12 @@ export const gitCheckoutSync = (args: string[], options?: SpawnSyncOpts): Comman
  * 提交操作
  * @defaults `git commit <args>`
  */
-export const gitCommit = async (args: string[] = [], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
+export const gitCommit = async (args: string[], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
   return runGit([ 'commit', ...args ], options)
 }
 
 /** {@link gitCommit} 的同步版本 */
-export const gitCommitSync = (args: string[] = [], options?: SpawnSyncOpts): CommandOutput => {
+export const gitCommitSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
   return runGitSync([ 'commit', ...args ], options)
 }
 
@@ -139,6 +141,20 @@ export const gitUpdateRef = async (args: string[], options?: SpawnAsyncOpts): Pr
 /** {@link gitUpdateRef} 的同步版本 */
 export const gitUpdateRefSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
   return runGitSync([ 'update-ref', ...args ], options)
+}
+
+
+/**
+ * 引用更新操作
+ * @defaults `git show-ref <args>`
+ */
+export const gitShowRef = async (args: string[], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
+  return runGit([ 'show-ref', ...args ], options)
+}
+
+/** {@link gitShowRef} 的同步版本 */
+export const gitShowRefSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
+  return runGitSync([ 'show-ref', ...args ], options)
 }
 
 
@@ -244,12 +260,12 @@ export const gitLsRemoteSync = (args: string[], options?: SpawnSyncOpts): Comman
  * 状态查询操作
  * @defaults `git status <args>`
  */
-export const gitStatus = async (args: string[] = [], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
+export const gitStatus = async (args: string[], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
   return runGit([ 'status', ...args ], options)
 }
 
 /** {@link gitStatus} 的同步版本 */
-export const gitStatusSync = (args: string[] = [], options?: SpawnSyncOpts): CommandOutput => {
+export const gitStatusSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
   return runGitSync([ 'status', ...args ], options)
 }
 
@@ -272,12 +288,12 @@ export const gitShowSync = (args: string[], options?: SpawnSyncOpts): CommandOut
  * 差异比较操作
  * @defaults `git diff <args>`
  */
-export const gitDiff = async (args: string[] = [], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
+export const gitDiff = async (args: string[], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
   return runGit([ 'diff', ...args ], options)
 }
 
 /** {@link gitDiff} 的同步版本 */
-export const gitDiffSync = (args: string[] = [], options?: SpawnSyncOpts): CommandOutput => {
+export const gitDiffSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
   return runGitSync([ 'diff', ...args ], options)
 }
 
@@ -286,12 +302,12 @@ export const gitDiffSync = (args: string[] = [], options?: SpawnSyncOpts): Comma
  * 暂存区保存操作
  * @defaults `git stash <args>`
  */
-export const gitStash = async (args: string[] = [], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
+export const gitStash = async (args: string[], options?: SpawnAsyncOpts): Promise<CommandOutput> => {
   return runGit([ 'stash', ...args ], options)
 }
 
 /** {@link gitStash} 的同步版本 */
-export const gitStashSync = (args: string[] = [], options?: SpawnSyncOpts): CommandOutput => {
+export const gitStashSync = (args: string[], options?: SpawnSyncOpts): CommandOutput => {
   return runGitSync([ 'stash', ...args ], options)
 }
 

@@ -1,4 +1,3 @@
-
 import { splitNonEmptyLines } from '@peiyanlu/ts-utils'
 import { gitRemote } from './raw.ts'
 
@@ -7,7 +6,7 @@ import { gitRemote } from './raw.ts'
  * 获取 url
  * @defaults `git remote get-url <args>`
  */
-export const gitRemoteGetUrl = async (args: string[]): Promise<string | undefined> => {
+export const gitRemoteGetUrl = async (args: string[]): Promise<string> => {
   return gitRemote([ 'get-url', ...args ])
 }
 
@@ -43,6 +42,11 @@ export const gitRemoteRemove = async (name: string): Promise<void> => {
   await gitRemote([ 'remove', name ])
 }
 
+/** 自动设置默认分支引用 */
+export const gitRemoteSetHeadAuto = async (remote: string): Promise<void> => {
+  await gitRemote([ 'set-head', remote, '--auto' ])
+}
+
 
 // -----------------------------------------------------
 
@@ -54,7 +58,7 @@ export const getRemoteNames = async (): Promise<string[]> => {
 }
 
 /** 获取远程地址 */
-export const getRemoteUrl = async (remote: string): Promise<string | undefined> => {
+export const getRemoteUrl = async (remote: string): Promise<string> => {
   return gitRemoteGetUrl([ remote ])
 }
 

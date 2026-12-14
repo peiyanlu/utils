@@ -1,13 +1,12 @@
 import { command } from '@peiyanlu/command-utils'
-import { createTempWorkspace, GitTool, useToolWithManager } from '@peiyanlu/test-tools'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { GitTool, useTool, useToolWithManager } from '@peiyanlu/test-tools'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   coloredStatus,
   countCommitsSince,
   createUnbornBranch,
   fetchAllPrune,
+  getDefaultBranch,
   getFullHash,
   getLogSince,
   getShortHash,
@@ -25,49 +24,58 @@ import {
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
       tool.init()
       tool.initBare(remoteDir)
-      tool.exec(`git remote add origin ${ remoteDir }`)
+      tool.addRemote('origin', remoteDir)
       
       tool.writeFileSync('./package.json', '{"version": "1.0.0"}')
       tool.stage()
       tool.commit('feat: first commit')
     },
     () => { // 2
-      tool.exec(`git push origin master`)
+      tool.push('origin', 'master')
     },
     () => { // 3
-      tool.exec(`git branch --set-upstream-to=origin/master`)
+      tool.branch('--set-upstream-to', 'origin/master')
     },
     () => { // 4
-      tool.exec('git checkout -b feature')
-      tool.exec('git push -u origin feature')
-      tool.exec('git checkout master')
+      tool.branch('feature')
+      tool.checkout('feature')
+      tool.push('--set-upstream', 'origin', 'feature')
+      tool.checkout('master')
     },
     () => { // 5
-      tool.exec(`git clone ${ remoteDir } ${ CLONE_DIR }`)
+      tool.clone(remoteDir, cloneDir)
     },
   ],
   afterAll,
   {
     onTeardown: () => {
-      rmSync(remoteDir, { recursive: true })
+      tool.rmSync(remoteDir)
+      
+      if (tool.existsSync(cloneDir)) {
+        tool.rmSync(cloneDir)
+      }
     },
     onAfterAll: () => {
-      rmSync(remoteDir, { recursive: true })
+      tool.rmSync(remoteDir)
+      
+      if (tool.existsSync(cloneDir)) {
+        tool.rmSync(cloneDir)
+      }
     },
   },
 )
 
-const remoteDir = join(TEMP_DIR, '..', 'git-utils-test-misc-remote.git')
-const { path: CLONE_DIR, remove: removeClone } = createTempWorkspace()
+const remoteDir = tool.resolve('..', 'git-utils-test-misc-remote.git')
+const cloneDir = tool.resolve('..', 'git-utils-test-misc-clone')
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -82,17 +90,17 @@ describe('git misc integration', () => {
     it('isGitRepo should return true for git repository', async () => {
       await manager.prepare(1)
       
-      tool.mkdirSync('a/b', { recursive: true })
+      tool.mkdirSync('a/b')
       tool.writeFileSync('a/b/a.txt', 'aaa')
       
-      expect(await isGitRepo(TEMP_DIR)).toBe(true)
-      expect(await isGitRepo(`${ TEMP_DIR }/a`)).toBe(true)
+      expect(await isGitRepo(tempDir)).toBe(true)
+      expect(await isGitRepo(`${ tempDir }/a`)).toBe(true)
     })
     
     it('isGitBareRepo should return false for normal directory', async () => {
       await manager.prepare(1)
       
-      expect(await isGitBareRepo(TEMP_DIR)).toBe(false)
+      expect(await isGitBareRepo(tempDir)).toBe(false)
     })
     
     it('isGitBareRepo should return true for bare git repository', async () => {
@@ -168,27 +176,20 @@ describe('git misc integration', () => {
     it('should remove stale remote-tracking refs via prune after remote deletion', async () => {
       await manager.prepare(5)
       
-      tool.cwd = CLONE_DIR
-      command.configure({
-        cwd: CLONE_DIR,
-      })
+      tool.fetch('origin')
       
-      tool.exec('git fetch origin')
+      expect(tool.hasRemoteTrackingBranch('origin', 'feature')).toBe(true)
+      expect(tool.hasRemoteTrackingBranch('origin', 'master')).toBe(true)
       
-      // expect(tool.exec('git show-ref --verify refs/remotes/origin/master')).toBeDefined()
+      tool.push('--delete', 'origin', 'feature')
       
-      tool.exec('git push origin --delete feature')
+      await command.run(
+        { cwd: cloneDir },
+        () => fetchAllPrune(),
+      )
       
-      await fetchAllPrune()
-      
-      expect(() => tool.exec('git show-ref --verify refs/remotes/origin/feature')).toThrow()
-      expect(tool.exec('git show-ref --verify refs/remotes/origin/master')).toBeDefined()
-      
-      tool.cwd = TEMP_DIR
-      command.configure({
-        cwd: TEMP_DIR,
-      })
-      removeClone()
+      expect(tool.hasRemoteTrackingBranch('origin', 'feature')).toBe(false)
+      expect(tool.hasRemoteTrackingBranch('origin', 'master')).toBe(true)
     })
   })
   
@@ -211,7 +212,7 @@ describe('git misc integration', () => {
       await manager.prepare(1)
       
       tool.writeFileSync('package.json', '{"version":"2.0.0"}')
-      tool.exec('git add package.json')
+      tool.stage('package.json')
       
       expect(await getShortStatus()).toBe('M  package.json')
     })
@@ -228,7 +229,7 @@ describe('git misc integration', () => {
       await manager.prepare(1)
       
       tool.writeFileSync('package.json', '{"version":"2.0.0"}')
-      tool.exec('git add package.json')
+      tool.stage('package.json')
       tool.writeFileSync('package.json', '{"version":"3.0.0"}')
       
       expect(await getShortStatus()).toBe('MM package.json')
@@ -259,15 +260,15 @@ describe('git misc integration', () => {
     
     expect(await resolveChangelogRange()).toMatchObject({ from: '', to: 'HEAD' })
     
-    tool.exec('git tag v1.0.0')
+    tool.tag('v1.0.0')
     
     expect(await resolveChangelogRange()).toMatchObject({ from: 'v1.0.0', to: 'HEAD' })
     
     tool.commit('feta: second commit')
-    tool.exec('git tag v2.0.0')
+    tool.tag('v2.0.0')
     
     tool.commit('feta: third commit')
-    tool.exec('git tag v3.0.0')
+    tool.tag('v3.0.0')
     
     expect(await resolveChangelogRange(false)).toMatchObject({ from: 'v2.0.0', to: 'v3.0.0^1' })
   })
@@ -287,13 +288,13 @@ describe('git misc integration', () => {
   it('countCommitsSince', async () => {
     await manager.prepare(1)
     
-    tool.exec('git tag v1.0.0')
+    tool.tag('v1.0.0')
     
     expect(await countCommitsSince('v1.0.0')).toBe(0)
     expect(await countCommitsSince()).toBe(1)
     
     tool.commit('feta: second commit')
-    tool.exec('git tag v2.0.0')
+    tool.tag('v2.0.0')
     
     expect(await countCommitsSince('v1.0.0')).toBe(1)
     expect(await countCommitsSince()).toBe(2)
@@ -318,7 +319,7 @@ describe('git misc integration', () => {
     const head = tool.headHash()
     tool.commit('feta: second commit')
     
-    tool.mkdirSync('a', { recursive: true })
+    tool.mkdirSync('a')
     tool.writeFileSync('a/a.txt', '1')
     tool.stage()
     tool.commit('feta: third commit')
@@ -333,22 +334,72 @@ describe('git misc integration', () => {
     expect(logNoScope?.split('\n').length).toBe(3)
   })
   
-  it('initBareRepo/initRepo', async () => {
-    const { path: DIR } = createTempWorkspace()
-    const remote = join(DIR, '..', 'git-utils-remote-init.git')
+  describe('initRepo', () => {
+    it('should initialize repository', async () => {
+      const { tool, tempDir } = useTool(GitTool)
+      
+      await command.run(
+        { cwd: tempDir },
+        () => initRepo(),
+      )
+      
+      expect(tool.currentBranch()).toBe('master')
+      
+      tool.cleanup()
+    })
     
-    const cwd = process.cwd()
+    it('should support custom branch', async () => {
+      const { tool, tempDir } = useTool(GitTool)
+      
+      await command.run(
+        { cwd: tempDir },
+        () => initRepo('main'),
+      )
+      
+      expect(tool.currentBranch()).toBe('main')
+      
+      tool.cleanup()
+    })
+  })
+  
+  describe('initBareRepo', () => {
+    it('should create bare repository', async () => {
+      const { tool, tempDir } = useTool(GitTool)
+      const remote = tool.resolve('..', 'bare-remote-init.git')
+      
+      await command.run(
+        { cwd: tempDir },
+        () => initBareRepo(remote),
+      )
+      
+      const result = tool.exec(`git -C ${ remote } rev-parse --is-bare-repository`)
+      expect(result).toBe('true')
+      
+      tool.cleanup()
+      tool.rmSync(remote)
+    })
     
-    process.chdir(DIR)
-    await initRepo()
-    await initBareRepo(remote)
-    
-    expect(await isGitRepo(DIR)).toBe(true)
-    expect(await isGitBareRepo(remote)).toBe(true)
-    
-    process.chdir(cwd)
-    rmSync(DIR, { recursive: true })
-    rmSync(remote, { recursive: true })
+    it('should support custom branch', async () => {
+      const { tool, tempDir } = useTool(GitTool)
+      const remote = tool.resolve('..', 'bare-remote-init-custom.git')
+      
+      await command.run(
+        { cwd: tempDir },
+        () => initBareRepo(remote, 'main'),
+      )
+      
+      const result = tool.exec(`git -C ${ remote } rev-parse --is-bare-repository`)
+      expect(result).toBe('true')
+      
+      tool.cleanup()
+      
+      const clone = useTool(GitTool)
+      clone.tool.clone(remote, clone.tempDir)
+      expect(clone.tool.currentBranch()).toBe('main')
+      
+      clone.tool.cleanup()
+      tool.rmSync(remote)
+    })
   })
   
   it('gitSetHeadBranch', async () => {
@@ -356,8 +407,7 @@ describe('git misc integration', () => {
     
     await gitSetHeadBranch('feature')
     
-    const head = tool.exec('git symbolic-ref HEAD').trim()
-    expect(head).toBe('refs/heads/feature')
+    expect(tool.headRef()).toBe('refs/heads/feature')
   })
   
   it('gitDeleteHeadRef', async () => {
@@ -374,15 +424,13 @@ describe('git misc integration', () => {
     it('should create unborn branch', async () => {
       await manager.prepare(1)
       
-      tool.exec('git branch feature-a')
+      tool.branch('feature-a')
       
       await createUnbornBranch('feature-a')
       
-      const head = tool.exec('git symbolic-ref HEAD').trim()
-      expect(head).toBe('refs/heads/feature-a')
+      expect(tool.headRef()).toBe('refs/heads/feature-a')
       
-      const count = tool.exec('git rev-list --count HEAD 2>/dev/null || echo 0').trim()
-      expect(Number(count)).toBe(0)
+      expect(() => tool.commitCount()).toThrow()
     })
     
     it('should stage existing index as additions', async () => {
@@ -390,11 +438,16 @@ describe('git misc integration', () => {
       
       await createUnbornBranch('dev')
       
-      const status = tool.exec('git status --short')
-      expect(status).not.toBe('')
+      expect(tool.status()).toBe('A  package.json')
       
       expect(() => tool.headHash()).toThrow()
       expect(() => tool.commitCount()).toThrow()
     })
+  })
+  
+  it('getDefaultBranch should return the specified remote default branch', async () => {
+    await manager.prepare(2)
+    
+    expect(await getDefaultBranch('origin')).toBe('master')
   })
 })

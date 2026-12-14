@@ -1,3 +1,4 @@
+import { when } from '@peiyanlu/ts-utils'
 import { gitConfig } from './raw.ts'
 
 
@@ -5,8 +6,8 @@ import { gitConfig } from './raw.ts'
  * 获取指定的 git 配置
  * @defaults `git config [--global] --get <key>`
  */
-export const gitConfigGet = async (key: string, global = false): Promise<string | undefined> => {
-  const g = global ? [ '--global' ] : []
+export const gitConfigGet = async (key: string, global = false): Promise<string> => {
+  const g = when(global, '--global')
   return gitConfig([ ...g, '--get', key ])
 }
 
@@ -15,7 +16,7 @@ export const gitConfigGet = async (key: string, global = false): Promise<string 
  * @defaults `git config [--global] <key> <value>`
  */
 export const gitConfigSet = async (key: string, value: string, global = false): Promise<void> => {
-  const g = global ? [ '--global' ] : []
+  const g = when(global, '--global')
   await gitConfig([ ...g, key, value ])
 }
 
@@ -24,7 +25,7 @@ export const gitConfigSet = async (key: string, value: string, global = false): 
  * @defaults `git config [--global] --unset <key>`
  */
 export const gitConfigUnset = async (key: string, global = false): Promise<void> => {
-  const g = global ? [ '--global' ] : []
+  const g = when(global, '--global')
   await gitConfig([ ...g, '--unset', key ])
 }
 
@@ -32,7 +33,7 @@ export const gitConfigUnset = async (key: string, global = false): Promise<void>
  * 配置列表
  * @defaults `git config [--global] --list`
  */
-export const gitConfigList = async (global = false): Promise<string | undefined> => {
-  const g = global ? [ '--global' ] : []
+export const gitConfigList = async (global = false): Promise<string> => {
+  const g = when(global, '--global')
   return gitConfig([ ...g, '--list' ])
 }

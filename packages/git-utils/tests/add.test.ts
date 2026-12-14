@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { gitAdd, gitAddAll, gitAddTracked } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -17,16 +17,16 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
       tool.writeFileSync('./a.txt', 'hello')
     },
     () => { // 3
-      tool.exec('git reset --hard HEAD')
+      tool.resetHard()
       tool.writeFileSync('./a.txt', 'hello')
       tool.writeFileSync('./b.txt', 'world')
     },
     () => { // 4
-      tool.exec('git reset --hard HEAD')
+      tool.resetHard()
       tool.writeFileSync('./a.txt', 'hello')
     },
     () => { // 5
-      tool.exec('git reset --hard HEAD')
+      tool.resetHard()
       tool.writeFileSync('./tracked.txt', 'v1')
       tool.stage('tracked.txt')
       tool.commit('feat: second commit')
@@ -34,7 +34,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
       tool.writeFileSync('./untracked.txt', 'new')
     },
     () => { // 6
-      tool.exec('git reset --hard HEAD')
+      tool.resetHard()
       tool.writeFileSync('./a.txt', 'hello')
       tool.writeFileSync('./b.txt', 'world')
     },
@@ -43,7 +43,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -54,8 +54,7 @@ describe('git add integration', () => {
     const file = 'a.txt'
     await gitAdd([ file ])
     
-    const output = tool.exec('git diff --cached --name-only')
-    expect(output.trim()).toBe(file)
+    expect(tool.stagedFiles()).toBe(file)
   })
   
   it('gitAddAll should stage all files', async () => {
@@ -63,7 +62,7 @@ describe('git add integration', () => {
     
     await gitAddAll()
     
-    const output = tool.exec('git diff --cached --name-only')
+    const output = tool.stagedFiles()
     expect(output).toContain('a.txt')
     expect(output).toContain('b.txt')
   })
@@ -73,8 +72,7 @@ describe('git add integration', () => {
     
     await gitAddAll([ 'a.txt' ])
     
-    const output = tool.exec('git diff --cached --name-only')
-    expect(output.trim()).toBe('a.txt')
+    expect(tool.stagedFiles()).toBe('a.txt')
   })
   
   it('gitAddTracked should stage only tracked files', async () => {
@@ -82,7 +80,7 @@ describe('git add integration', () => {
     
     await gitAddTracked()
     
-    const output = tool.exec('git diff --cached --name-only')
+    const output = tool.stagedFiles()
     expect(output).toContain('tracked.txt')
     expect(output).not.toContain('untracked.txt')
   })
@@ -92,7 +90,7 @@ describe('git add integration', () => {
     
     await gitAdd([ 'a.txt', 'b.txt' ])
     
-    const output = tool.exec('git diff --cached --name-only')
+    const output = tool.stagedFiles()
     expect(output).toContain('a.txt')
     expect(output).toContain('b.txt')
   })

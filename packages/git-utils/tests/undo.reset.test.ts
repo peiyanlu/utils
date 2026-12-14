@@ -14,7 +14,7 @@ import {
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => { // 1
@@ -35,7 +35,7 @@ const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
 )
 
 command.configure({
-  cwd: TEMP_DIR,
+  cwd: tempDir,
 })
 
 
@@ -84,7 +84,7 @@ describe('git undo.reset integration', () => {
     await gitResetHard()
     
     expect(tool.commitCount()).toBe('1')
-    expect(tool.exec('git status --short')).toBe('')
+    expect(tool.status()).toBe('')
   })
   
   it('gitResetHardSync should discard all changes', async () => {
@@ -93,7 +93,7 @@ describe('git undo.reset integration', () => {
     gitResetHardSync()
     
     expect(tool.commitCount()).toBe('1')
-    expect(tool.exec('git status --short')).toBe('')
+    expect(tool.status()).toBe('')
   })
   
   it('gitResetKeep should reset HEAD, index and working tree', async () => {
