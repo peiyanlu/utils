@@ -1,13 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { spawnAsync, spawnSyncRe } from '../src/index.ts'
 
 
 const nodePrint = (code: string) => [ '-e', code ]
-
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 
 describe('spawnAsync', () => {
@@ -33,7 +28,7 @@ describe('spawnAsync', () => {
   })
   
   it('logs error and returns empty string when error is log', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    using spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     
     await expect(spawnAsync('node', nodePrint('process.exit(1)'), {
       error: 'log',
@@ -44,7 +39,7 @@ describe('spawnAsync', () => {
   })
   
   it('supports dryRun without executing command', async () => {
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    using spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     
     await expect(spawnAsync('node', nodePrint('process.exit(1)'), {
       dryRun: true,
@@ -83,7 +78,7 @@ describe('spawnSyncRe', () => {
   })
   
   it('supports dryRun without executing command', () => {
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    using spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     
     expect(spawnSyncRe('node', nodePrint('process.exit(1)'), {
       dryRun: true,

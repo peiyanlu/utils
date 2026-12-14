@@ -10,10 +10,12 @@ import {
   runNodeSync,
   runNpm,
   runNpmSync,
+  runPnpm,
+  runPnpmSync,
 } from '../src/index.ts'
 
 
-const { manager, tool, tempDir: TEMP_DIR } = useToolWithManager(
+const { manager, tool, tempDir } = useToolWithManager(
   GitTool,
   [
     () => {
@@ -43,9 +45,9 @@ const nodePrint = (code: string) => [ '-e', code ]
 it('runGit and runGitSync delegate to git execution', async () => {
   await manager.prepare(1)
   
-  expect(await runGit([ 'log', '-1', '--pretty=%s' ], { trimEnd: true, cwd: TEMP_DIR }))
+  expect(await runGit([ 'log', '-1', '--pretty=%s' ], { trimEnd: true, cwd: tempDir }))
     .toBe('first commit')
-  expect(runGitSync([ 'log', '-1', '--pretty=%s' ], { trimEnd: true, cwd: TEMP_DIR }))
+  expect(runGitSync([ 'log', '-1', '--pretty=%s' ], { trimEnd: true, cwd: tempDir }))
     .toBe('first commit')
 })
 
@@ -59,7 +61,7 @@ it('runNode and runNodeSync runs js with test environment flag and args', async 
   
   const res = runNodeSync([ 'cli.mjs', 'a', 'b' ], {
     env: { ...process.env, _VITE_TEST_CLI: 'true' },
-    cwd: TEMP_DIR,
+    cwd: tempDir,
   })
   expect(splitNonEmptyLines(res)).toEqual([ 'true', 'a,b' ])
 })
@@ -69,7 +71,7 @@ it('runNode and runNodeSync captures multi-line output consistently', async () =
   
   const str = await runNode([ 'multi-line.mjs' ], {
     trimEnd: false,
-    cwd: TEMP_DIR,
+    cwd: tempDir,
   })
   expect(splitNonEmptyLines(str)).toEqual([ 'a', 'b' ])
 })
@@ -77,10 +79,20 @@ it('runNode and runNodeSync captures multi-line output consistently', async () =
 it('runNpm and runNpmSync delegate to npm execution', async () => {
   await manager.prepare(1)
   
-  await runNpm([ 'pkg', 'set', 'version="1.0.2"' ], { cwd: TEMP_DIR })
+  await runNpm([ 'pkg', 'set', 'version="1.0.2"' ], { cwd: tempDir })
   expect(tool.readFileSync('./package.json', 'utf-8')).toBe('{"version":"1.0.2"}')
   
-  runNpmSync([ 'pkg', 'set', 'version="1.0.3"' ], { cwd: TEMP_DIR })
+  runNpmSync([ 'pkg', 'set', 'version="1.0.3"' ], { cwd: tempDir })
+  expect(tool.readFileSync('./package.json', 'utf-8')).toBe('{"version":"1.0.3"}')
+})
+
+it('runPnpm and runPnpmSync delegate to npm execution', async () => {
+  await manager.prepare(1)
+  
+  await runPnpm([ 'pkg', 'set', 'version="1.0.2"' ], { cwd: tempDir })
+  expect(tool.readFileSync('./package.json', 'utf-8')).toBe('{"version":"1.0.2"}')
+  
+  runPnpmSync([ 'pkg', 'set', 'version="1.0.3"' ], { cwd: tempDir })
   expect(tool.readFileSync('./package.json', 'utf-8')).toBe('{"version":"1.0.3"}')
 })
 

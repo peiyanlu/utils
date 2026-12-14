@@ -1,12 +1,11 @@
-import { createTempWorkspace } from '@peiyanlu/test-tools'
-import { splitNonEmptyLines } from '@peiyanlu/ts-utils'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { Tool, useTool } from '@peiyanlu/test-tools'
+import { mkdir } from 'node:fs/promises'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { command, spawnAsync } from '../src/index.ts'
 
 
-const { path: TEMP_DIR, remove } = createTempWorkspace()
+const { tool } = useTool(Tool)
+
 const nodePrint = (code: string) => [ '-e', code ]
 
 
@@ -15,24 +14,25 @@ afterEach(() => {
     cwd: undefined,
     env: undefined,
   })
-  vi.restoreAllMocks()
 })
 
 afterAll(() => {
-  remove()
+  tool.cleanup()
 })
 
 
 describe('command options and wrappers', () => {
   it('applies global cwd and allows per-call cwd override', async () => {
-    const first = join(TEMP_DIR, 'first')
-    const second = join(TEMP_DIR, 'second')
+    const first = tool.resolve('first')
+    const second = tool.resolve('second')
     await mkdir(first, { recursive: true })
     await mkdir(second, { recursive: true })
     
     command.configure({ cwd: first })
     
-    expect(await spawnAsync('node', nodePrint('console.log(process.cwd())'), { trimEnd: true })).toBe(first)
+    expect(await spawnAsync('node', nodePrint('console.log(process.cwd())'), {
+      trimEnd: true,
+    })).toBe(first)
     expect(await spawnAsync('node', nodePrint('console.log(process.cwd())'), {
       cwd: second,
       trimEnd: true,
@@ -47,8 +47,9 @@ describe('command options and wrappers', () => {
       },
     })
     
-    expect(await spawnAsync('node', nodePrint('console.log(process.env.COMMAND_TEST_VALUE)'), { trimEnd: true }))
-      .toBe('global')
+    expect(await spawnAsync('node', nodePrint('console.log(process.env.COMMAND_TEST_VALUE)'), {
+      trimEnd: true,
+    })).toBe('global')
     expect(await spawnAsync('node', nodePrint('console.log(process.env.COMMAND_TEST_VALUE)'), {
       env: {
         ...process.env,

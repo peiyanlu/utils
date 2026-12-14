@@ -1,13 +1,8 @@
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { execAsync, execSyncRe } from '../src/index.ts'
 
 
 const nodePrint = (code: string) => [ '-e', code ]
-
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 
 describe('execAsync', () => {
@@ -35,7 +30,7 @@ describe('execAsync', () => {
   })
   
   it('supports dryRun without executing command', async () => {
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    using spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     
     await expect(execAsync('node -e "process.exit(1)"', {
       dryRun: true,
@@ -70,7 +65,7 @@ describe('execSyncRe', () => {
   })
   
   it('supports dryRun without executing command', () => {
-    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    using spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     
     expect(execSyncRe('node -e "process.exit(1)"', {
       dryRun: true,

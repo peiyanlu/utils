@@ -14,8 +14,7 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@peiyanlu/ts-utils": "workspace:^",
-    "@peiyanlu/node-utils": "workspace:^"
+    "@peiyanlu/ts-utils": "workspace:^"
   },
   "devDependencies": {
     "@peiyanlu/test-tools": "workspace:^"

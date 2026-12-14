@@ -1,7 +1,7 @@
-import { joinWithSpace, once } from '@peiyanlu/ts-utils'
+import { joinSpace, once } from '@peiyanlu/ts-utils'
 import { spawn, spawnSync } from 'node:child_process'
-import { handleError } from './handle.ts'
 import { command } from './command.ts'
+import { handleError } from './handle.ts'
 import type { CommandOutput, SpawnAsyncOpts, SpawnSyncOpts } from './types.ts'
 
 
@@ -10,7 +10,7 @@ export const spawnAsync = (cmd: string, args: string[], options?: SpawnAsyncOpts
   return new Promise<CommandOutput>((resolve, reject) => {
     const resolved = command.resolve<SpawnAsyncOpts>(options ?? {})
     const { trimEnd, error, dryRun, ...others } = resolved
-    const fullCmd = joinWithSpace([ cmd, ...args ])
+    const fullCmd = joinSpace([ cmd, ...args ])
     
     if (dryRun) {
       console.log(`[dry-run]${ fullCmd }`)
@@ -57,7 +57,7 @@ export const spawnAsync = (cmd: string, args: string[], options?: SpawnAsyncOpts
 export const spawnSyncRe = (cmd: string, args: string[], options?: SpawnSyncOpts): CommandOutput => {
   const resolved = command.resolve<SpawnSyncOpts>(options ?? {})
   const { trimEnd, error, dryRun, ...others } = resolved
-  const fullCmd = joinWithSpace([ cmd, ...args ])
+  const fullCmd = joinSpace([ cmd, ...args ])
   
   if (dryRun) {
     console.log(`[dry-run]${ fullCmd }`)

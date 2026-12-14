@@ -1,8 +1,8 @@
-import { joinWithSpace } from '@peiyanlu/ts-utils'
+import { joinSpace } from '@peiyanlu/ts-utils'
 import { exec, execSync } from 'node:child_process'
-import { handleError } from './handle.ts'
 import { command } from './command.ts'
-import type { ExecAsync, ExecAsyncOpts, ExecSync, ExecSyncOpts, CommandOutput } from './types.ts'
+import { handleError } from './handle.ts'
+import type { CommandOutput, ExecAsync, ExecAsyncOpts, ExecSync, ExecSyncOpts } from './types.ts'
 
 
 /** 异步执行 `exec` 获取字符串类型的结果 */
@@ -16,7 +16,7 @@ export const execAsync: ExecAsync = (
     let options: ExecAsyncOpts | undefined
     
     if (Array.isArray(argsOrOptions)) {
-      fullCmd = joinWithSpace([ cmd, ...argsOrOptions ])
+      fullCmd = joinSpace([ cmd, ...argsOrOptions ])
       options = maybeOptions
     } else {
       fullCmd = cmd
@@ -62,7 +62,7 @@ export const execSyncRe: ExecSync = (
   let options: ExecSyncOpts | undefined
   
   if (Array.isArray(argsOrOptions)) {
-    fullCmd = joinWithSpace([ cmd, ...argsOrOptions ])
+    fullCmd = joinSpace([ cmd, ...argsOrOptions ])
     options = maybeOptions
   } else {
     fullCmd = cmd
