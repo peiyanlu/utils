@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   changeExtension,
@@ -6,6 +8,8 @@ import {
   isInDir,
   isSamePath,
   isSubPath,
+  makeTempPath,
+  makeTempSiblingPath,
   removeExtension,
 } from '../src/path.ts'
 import { isWin } from '../src/platform.ts'
@@ -207,5 +211,32 @@ describe('isDirectChild', () => {
   
   it('should not confuse similar directory names', () => {
     expect(isDirectChild('/tmp/test', '/tmp/testing')).toBe(false)
+  })
+})
+
+describe('makeTempPath', () => {
+  it('should create a randomized path in the specified directory', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    
+    const expected = join('/tmp', `cache-${ (0.5).toString(36).slice(2) }`)
+    expect(makeTempPath('cache', '/tmp')).toBe(expected)
+  })
+  
+  it('should use the system temp directory by default', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    
+    const expected = join(tmpdir(), `cache-${ (0.5).toString(36).slice(2) }`)
+    expect(makeTempPath('cache')).toBe(expected)
+  })
+})
+
+describe('makeTempSiblingPath', () => {
+  it('should create a randomized path beside the specified path', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    
+    const path = join(tmpdir(), 'nested', 'archive.tar.gz')
+    const expected = join(dirname(path), `.${ basename(path) }-${ (0.5).toString(36).slice(2) }`)
+    
+    expect(makeTempSiblingPath(path)).toBe(expected)
   })
 })

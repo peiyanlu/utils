@@ -1,4 +1,5 @@
-import { dirname, extname, isAbsolute, posix, relative, resolve, sep } from 'node:path'
+import { tmpdir } from 'node:os'
+import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 import { isWin } from './platform.ts'
 
 
@@ -43,4 +44,14 @@ export const isSubPath = (parent: string, child: string): boolean => {
 export const isDirectChild = (parent: string, child: string): boolean => {
   const [ absParent, absChild ] = [ resolve(parent), resolve(child) ]
   return absChild !== absParent && dirname(absChild) === absParent
+}
+
+/** 创建临时文件（夹）路径 */
+export const makeTempPath = (prefix: string, dir: string = tmpdir()): string => {
+  return join(dir, `${ prefix }-${ Math.random().toString(36).slice(2) }`)
+}
+
+/** 创建指定路径的相邻临时路径 */
+export const makeTempSiblingPath = (path: string): string => {
+  return makeTempPath(`.${ basename(path) }`, dirname(path))
 }

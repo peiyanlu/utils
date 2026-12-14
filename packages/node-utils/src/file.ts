@@ -1,6 +1,7 @@
 import { type Dict, tryCall, tryCallSync } from '@peiyanlu/ts-utils'
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 
 
 /** 读取文本文件 */
@@ -17,11 +18,13 @@ export const readTextFileSync = (file: string): string => {
 
 /** 写入文本文件 */
 export const writeTextFile = async (file: string, data: string): Promise<void> => {
+  await mkdir(dirname(file), { recursive: true })
   return writeFile(file, `${ data }\n`, 'utf-8')
 }
 
 /** {@link writeTextFile} 的同步版本 */
 export const writeTextFileSync = (file: string, data: string): void => {
+  mkdirSync(dirname(file), { recursive: true })
   return writeFileSync(file, `${ data }\n`, 'utf-8')
 }
 

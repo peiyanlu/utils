@@ -1,4 +1,4 @@
-import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
+import { Tool, useToolWithManager } from '@peiyanlu/test-tools'
 import { existsSync } from 'node:fs'
 import { afterAll, expect, it, vi } from 'vitest'
 import {
@@ -19,7 +19,7 @@ vi.mock('node:child_process', () => ({
 }))
 
 const { manager, tool } = useToolWithManager(
-  GitTool,
+  Tool,
   [
     () => {
       tool.writeFileSync('a.txt', 'a')

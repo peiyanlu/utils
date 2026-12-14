@@ -17,9 +17,9 @@ const { manager, tool, tempDir } = useToolWithManager(
       tool.mkdirSync('node_modules')
     },
     () => {
-      tool.mkdirSync('packages/node_modules', { recursive: true })
-      tool.mkdirSync('packages/sub', { recursive: true })
-      tool.mkdirSync('packages/ignored', { recursive: true })
+      tool.mkdirSync('packages/node_modules')
+      tool.mkdirSync('packages/sub')
+      tool.mkdirSync('packages/ignored')
       
       tool.writeFileSync('packages/sub/a.txt', 'a')
       tool.writeFileSync('packages/sub/b.txt', 'b')

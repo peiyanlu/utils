@@ -50,17 +50,17 @@ describe('createNodeStyleText', () => {
   beforeAll(() => {
     nodeStyleText.mockClear()
   })
-
+  
   it('returns existing function properties without treating them as formats', () => {
     const styled = createNodeStyleText(nodeStyleText)
-
+    
     expect(styled.name).toBe('styleTextProxy')
     expect(nodeStyleText).not.toHaveBeenCalled()
   })
-
+  
   it('passes symbol properties through to the function target', () => {
     const styled = createNodeStyleText(nodeStyleText)
-
+    
     expect(typeof Reflect.get(styled, Symbol.hasInstance)).toBe('function')
     expect(nodeStyleText).not.toHaveBeenCalled()
   })

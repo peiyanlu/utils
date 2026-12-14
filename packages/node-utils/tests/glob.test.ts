@@ -1,11 +1,11 @@
-import { GitTool, useToolWithManager } from '@peiyanlu/test-tools'
+import { Tool, useToolWithManager } from '@peiyanlu/test-tools'
 import { resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createMatcher, scanFiles } from '../src/glob.ts'
 
 
 const { manager, tool } = useToolWithManager(
-  GitTool,
+  Tool,
   [
     () => {
       tool.writeFileSync('a.txt', 'a')

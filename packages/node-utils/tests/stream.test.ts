@@ -17,7 +17,6 @@ const collect = async <T>(iterable: AsyncIterable<T>): Promise<T[]> => {
 }
 
 
-
 describe('stream concatenation', () => {
   it('should concatenate buffer chunks', async () => {
     await expect(concatBufferStream(Readable.from([
@@ -70,15 +69,15 @@ describe('mergeReadable', () => {
     
     await expect(collect(mergeReadable({ ended }))).resolves.toEqual([])
   })
-
+  
   it('should propagate input stream errors', async () => {
     const source = new PassThrough()
     const merged = mergeReadable({ source })
     const error = new Error('source failed')
     const mergedError = new Promise<Error>(resolve => merged.once('error', resolve))
-
+    
     source.destroy(error)
-
+    
     await expect(mergedError).resolves.toBe(error)
   })
 })
@@ -90,7 +89,7 @@ describe('splitStream', () => {
     await expect(collect(splitStream(chunks, '<>')))
       .resolves.toEqual([ 'one', 'two', 'three' ])
   })
-
+  
   it('should handle an empty chunk with an empty separator', async () => {
     await expect(collect(splitStream(Readable.from([ '' ]), '')))
       .resolves.toEqual([])
