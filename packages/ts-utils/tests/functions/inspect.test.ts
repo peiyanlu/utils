@@ -4,6 +4,7 @@ import { inspect } from '../../src/index.ts'
 
 
 describe('inspect', () => {
+  const date = new Date()
   const symbol = Symbol('test')
   const error = new Error('test')
   const unit8 = new Uint8Array([ 1, 2, 3 ])
@@ -15,7 +16,7 @@ describe('inspect', () => {
     [ 'bigint', 999n, '999n' ],
     [ 'empty array', [], '[]' ],
     [ 'array', [ 1, 2 ], '[ 1, 2 ]' ],
-    [ 'date', new Date(), new Date().toISOString() ],
+    [ 'date', date, date.toISOString() ],
     [ 'class', class User {}, '[class User]' ],
     [ 'async fn', (async function fn() {}), '[AsyncFunction: fn]' ],
     [ 'fn', (function fn() {}), '[Function: fn]' ],
