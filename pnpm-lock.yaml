@@ -4,6 +4,25 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  cli:
+    '@clack/prompts':
+      specifier: ^1.9.0
+      version: 1.9.0
+    '@types/semver':
+      specifier: ^7.8.0
+      version: 7.8.0
+    semver:
+      specifier: ^7.8.5
+      version: 7.8.5
+  node:
+    minimatch:
+      specifier: ^11.0.13
+      version: 11.0.13
+    tinyglobby:
+      specifier: ^0.2.17
+      version: 0.2.17
+
 importers:
 
   .:
@@ -35,9 +54,6 @@ importers:
 
   packages/cli-utils:
     dependencies:
-      '@clack/prompts':
-        specifier: ^1.9.0
-        version: 1.9.0
       '@peiyanlu/command-utils':
         specifier: workspace:^
         version: link:../command-utils
@@ -48,14 +64,17 @@ importers:
         specifier: workspace:^
         version: link:../ts-utils
       semver:
-        specifier: ^7.8.5
+        specifier: catalog:cli
         version: 7.8.5
     devDependencies:
+      '@clack/prompts':
+        specifier: catalog:cli
+        version: 1.9.0
       '@peiyanlu/test-tools':
         specifier: workspace:^
         version: link:../test-tools
       '@types/semver':
-        specifier: ^7.7.1
+        specifier: catalog:cli
         version: 7.8.0
 
   packages/command-utils:
@@ -87,10 +106,10 @@ importers:
         specifier: workspace:^
         version: link:../ts-utils
       minimatch:
-        specifier: ^11.0.1
-        version: 11.0.8
+        specifier: catalog:node
+        version: 11.0.13
       tinyglobby:
-        specifier: ^0.2.17
+        specifier: catalog:node
         version: 0.2.17
     devDependencies:
       '@peiyanlu/test-tools':
@@ -1068,8 +1087,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.8:
-    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+  minimatch@11.0.13:
+    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -1693,7 +1712,7 @@ snapshots:
   '@peiyanlu/node-utils@0.2.0':
     dependencies:
       '@peiyanlu/ts-utils': 1.1.0
-      minimatch: 11.0.8
+      minimatch: 11.0.13
       tinyglobby: 0.2.17
 
   '@peiyanlu/release@2.4.1':
@@ -2230,7 +2249,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.0.13
 
-  minimatch@11.0.8:
+  minimatch@11.0.13:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.13

@@ -21,15 +21,15 @@
     "@peiyanlu/ts-utils": "workspace:^",
     "@peiyanlu/node-utils": "workspace:^",
     "@peiyanlu/command-utils": "workspace:^",
-    "semver": "^7.8.5",
-    "@clack/prompts": "^1.9.0"
+    "semver": "catalog:cli"
   },
   "devDependencies": {
     "@peiyanlu/test-tools": "workspace:^",
-    "@types/semver": "^7.7.1"
+    "@types/semver": "catalog:cli",
+    "@clack/prompts": "catalog:cli"
   },
   "peerDependencies": {
-    "@clack/prompts": "^1.9.0"
+    "@clack/prompts": "catalog:cli"
   },
   "peerDependenciesMeta": {
     "@clack/prompts": {

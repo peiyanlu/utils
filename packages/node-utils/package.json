@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@peiyanlu/ts-utils": "workspace:^",
-    "minimatch": "^11.0.1",
-    "tinyglobby": "^0.2.17"
+    "minimatch": "catalog:node",
+    "tinyglobby": "catalog:node"
   },
   "devDependencies": {
     "@peiyanlu/test-tools": "workspace:^"
