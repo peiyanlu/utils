@@ -11,10 +11,13 @@ on:
       snapshot:
         description: Snapshot publish tag.
         type: string
+      package:
+        description: Directory to publish.
+        type: string
 
 jobs:
   check:
-    if: inputs.snapshot == ''
+    if: inputs.snapshot == '' && inputs.package == ''
     name: Context check
     runs-on: ubuntu-latest
     permissions:
@@ -94,7 +97,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
   
   snapshot:
-    if: inputs.snapshot != ''
+    if: inputs.snapshot != '' && inputs.package == ''
     name: Snapshot
     runs-on: ubuntu-latest
     permissions:
@@ -128,3 +131,37 @@ jobs:
           workflow: snapshot
           github-token: ${{ secrets.GITHUB_TOKEN }}
           bump-snapshot: ${{ inputs.snapshot }}
+  
+  manual-publish:
+    if: inputs.package != '' && inputs.snapshot == ''
+    name: Manual publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+      
+      - name: Publish
+        run: pnpm publish --no-git-checks "$PACKAGE"
+        env:
+          PACKAGE: ${{ inputs.package }}
