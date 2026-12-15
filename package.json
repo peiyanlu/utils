@@ -11,18 +11,18 @@
     "build": "pnpm -r --stream build",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "clean": "npx --yes rimraf -g node_modules packages/**/{node_modules,dist,coverage}",
+    "clean": "npx --yes rimraf -g node_modules packages/**/{node_modules,dist,coverage,.test-tools}",
     "release": "release"
   },
   "devDependencies": {
-    "@peiyanlu/release": "^2.2.1",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@peiyanlu/release": "^2.4.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^29.1.1",
     "publint": "^0.3.25",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.10",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "author": {
     "name": "YanluPei",
