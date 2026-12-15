@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/peiyanlu/utils/compare/cli-utils%401.1.1...cli-utils%401.2.0) (2026-12-15)
+
+### ✨ 新功能
+
+* 新增托管 Git URL 解析 ([4825692](https://github.com/peiyanlu/utils/commit/4825692894b2098f16717f11ac09a68d88195ebd))
+
 ## <small>[1.1.1](https://github.com/peiyanlu/utils/compare/cli-utils%401.1.0...cli-utils%401.1.1) (2026-11-19)</small>
 
 ### 🐛 Bug 修复

@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/peiyanlu/utils/compare/ts-utils%401.1.0...ts-utils%401.2.0) (2026-12-15)
+
+### ✨ 新功能
+
+* 扩展类型守卫并新增检查与格式化工具 ([a0a8b84](https://github.com/peiyanlu/utils/commit/a0a8b84b8eb1f881cd88b41823e4db6784116ac7))
+
 ## [1.1.0](https://github.com/peiyanlu/utils/compare/ts-utils%401.0.0...ts-utils%401.1.0) (2026-11-19)
 
 ### ✨ 新功能

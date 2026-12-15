@@ -1,3 +1,9 @@
+## [0.3.0](https://github.com/peiyanlu/utils/compare/node-utils%400.2.0...node-utils%400.3.0) (2026-12-15)
+
+### ✨ 新功能
+
+* 新增临时路径工具 ([cbbd31a](https://github.com/peiyanlu/utils/commit/cbbd31a05529a427380d06b672021d2c797fed45))
+
 ## [0.2.0](https://github.com/peiyanlu/utils/compare/node-utils%400.1.1...node-utils%400.2.0) (2026-11-19)
 
 ### ✨ 新功能
