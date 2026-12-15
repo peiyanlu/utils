@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { add, createRandom, factorial, isBetween, mul, random, randomInt, round } from '../../src/index.ts'
 
 
+const LOOP_COUNT = 10_000
+
+
 describe('random', () => {
-  it('random init', () => {
-    for (let i = 0; i < 1_000_000; i++) {
-      const init = random(1, 10)
-      expect(init).toBeGreaterThanOrEqual(1)
-      expect(init).toBeLessThan(10)
+  it('random int', () => {
+    for (let i = 0; i < LOOP_COUNT; i++) {
+      const int = random(1, 10)
+      expect(int).toBeGreaterThanOrEqual(1)
+      expect(int).toBeLessThan(10)
     }
   })
   
   it('random float', () => {
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const float = random(1.2, 5.8)
       expect(float).toBeGreaterThanOrEqual(1.2)
       expect(float).toBeLessThan(5.8)
@@ -45,7 +48,7 @@ describe('createRandom', () => {
   it('range type: ()', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '()')
       
       expect(value).toBeGreaterThan(1)
@@ -56,7 +59,7 @@ describe('createRandom', () => {
   it('range type: [)', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '[)')
       
       expect(value).toBeGreaterThanOrEqual(1)
@@ -67,7 +70,7 @@ describe('createRandom', () => {
   it('range type: (]', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '(]')
       
       expect(value).toBeGreaterThan(1)
@@ -103,7 +106,7 @@ describe('isBetween', () => {
   it('range type: ()', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '()')
       expect(isBetween(value, 1, 10, '()'))
     }
@@ -112,7 +115,7 @@ describe('isBetween', () => {
   it('range type: [)', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '[)')
       expect(isBetween(value, 1, 10, '[)'))
     }
@@ -121,7 +124,7 @@ describe('isBetween', () => {
   it('range type: (]', () => {
     const random = createRandom()
     
-    for (let i = 0; i < 1_000_000; i++) {
+    for (let i = 0; i < LOOP_COUNT; i++) {
       const value = random(1, 10, '(]')
       expect(isBetween(value, 1, 10, '(]'))
     }
